@@ -13,7 +13,7 @@ Juego educativo de navegador, en español, para aprender **diseño vectorial par
 | 3 · Aprovechar la plancha | Encaje (nesting) | Colocar y girar piezas en planchas ya empezadas, con separación entre piezas (≥ 2 mm) y margen con el borde (≥ 3 mm) | 5 planchas |
 | Modo taller | Todo junto | Un encargo completo: diseñar → preparar → encajar → cortar | 4 encargos |
 
-Cada reto da hasta 3 ★. El **Cuaderno del taller** se va llenando con las reglas que el alumno *ve pasar* en la máquina: piezas que se caen, bordes quemados, texto con otra letra, cartón que arde…
+La primera vez que se entra en cada minijuego aparece un **tutorial guiado** que señala cada control; el botón **❓ Tutorial** lo repite. Cada reto da hasta 3 ★, y cada estrella que falta dice qué hay que tocar para conseguirla (en *Grabar y cortar*, la tercera ★ se gana probando antes los mismos ajustes con los que se corta). El **Cuaderno del taller** se va llenando con las reglas que el alumno *ve pasar* en la máquina: piezas que se caen, bordes quemados, texto con otra letra, cartón que arde…
 
 ## Uso en clase
 

@@ -123,6 +123,7 @@
   }
 
   function phase(p) {
+    Tutorial.stop();
     if (current.view && current.view.destroy) current.view.destroy();
     current.phase = p;
     const spans = [...document.querySelectorAll('.phases span')];
@@ -167,7 +168,64 @@
           onDone: (res) => { if (res.back) { phase('prep'); return; } fullResult(res); } });
       }
     }
+    $('btn-help').style.display = TUTS[p] ? '' : 'none';
+    runTutorial(p);
   }
+
+
+  // ---------- Tutoriales ----------
+  const q = (sel) => document.querySelector(sel);
+  const qa = (sel) => [...document.querySelectorAll(sel)];
+  const btnsWith = (...txt) => qa('#stage button').filter((b) => txt.some((t) => b.textContent.includes(t)));
+  const parentBox = (sel) => { const e = q(sel); return e && e.closest('.side-box'); };
+  // zona de la plancha o de la bandeja (los últimos 84 mm del dibujo) en coordenadas de pantalla
+  function svgZone(tray) {
+    const svg = q('#stage .canvas-wrap svg'), vb = svg.viewBox.baseVal, m = svg.getScreenCTM();
+    const x0 = tray ? vb.x + vb.width - 84 : vb.x, x1 = tray ? vb.x + vb.width : vb.x + vb.width - 84;
+    return { left: m.a * x0 + m.e, top: m.d * vb.y + m.f, width: m.a * (x1 - x0), height: m.d * vb.height };
+  }
+  const TUTS = {
+    design: [
+      { title: 'Tu reto', text: 'Aquí tienes el boceto que hay que dibujar y cuántas operaciones deberías necesitar. Abajo hay una pista que puedes desplegar si te atascas.', el: () => q('#phase-side .side-box') },
+      { title: 'La mesa de dibujo', text: 'Funciona como Inkscape. La silueta <b>naranja</b> es el boceto que tienes que copiar. Cada cuadrito mide 5 mm.', el: () => q('#stage .canvas-wrap') },
+      { title: 'Añadir formas', text: 'Pulsa para añadir un rectángulo, una elipse o un polígono (elige antes cuántos lados). La forma nueva aparece en el centro.', els: () => btnsWith('+ ') },
+      { title: 'Posición y tamaño exactos', text: 'Con una forma seleccionada, escribe su posición (<b>X</b>, <b>Y</b>) y su tamaño (<b>An</b>, <b>Al</b>) en milímetros. Es lo más preciso. También puedes arrastrar la forma o sus esquinas.', els: () => qa('#stage .toolbar input').map((i) => i.closest('label') || i) },
+      { title: 'Operaciones de trayecto', text: 'Selecciona dos o más formas (<kbd>Mayús</kbd>+clic) y combínalas:<br>• <b>Unión</b>: las suma.<br>• <b>Diferencia</b>: la de ARRIBA recorta a la de abajo.<br>• <b>Intersección</b>: deja solo lo que tienen en común.<br>Cada operación cuenta para la estrella del «par».', els: () => btnsWith('Unión', 'Diferencia', 'Intersección') },
+      { title: 'Qué forma va arriba', text: 'Antes de una Diferencia, decide qué forma queda encima con <b>Subir</b> y <b>Bajar</b>.', els: () => btnsWith('Subir', 'Bajar') },
+      { title: 'Herramienta de nodos', text: 'Con <b>Nodos</b> puedes mover cada punto de la forma. Si arrastras el puntito del centro de un lado, ese lado se curva.', when: () => btnsWith('Nodos').length, els: () => btnsWith('Nodos') },
+      { title: 'Medidor y estrellas', text: 'Indica cuánto se parece tu dibujo al boceto.<br>★ desde el 80 %<br>★ desde el 92 %<br>★ si no te pasas del par de operaciones', el: () => q('#stage .statusbar') },
+      { title: 'Terminar', text: 'Cuando estés contento, pulsa aquí. Después puedes seguir retocando o repetir desde cero.', el: () => q('#stage .statusbar .primary') },
+      { title: 'Atajos', text: 'Los mismos atajos de teclado que en Inkscape. Puedes volver a ver este tutorial con el botón <b>❓ Tutorial</b> de arriba.', el: () => q('#phase-side .keys') },
+    ],
+    prep: [
+      { title: 'Lo que pide el cliente', text: 'Léelo bien: qué tiene que ir <b>cortado</b>, qué <b>grabado como línea</b> y qué <b>relleno</b>. La máquina no adivina: hace lo que dice el archivo.', el: () => q('#cl-request') },
+      { title: 'Vista de la máquina', text: 'Es el archivo tal como ha llegado. Haz clic en un trayecto para seleccionarlo. Si hay varios en el mismo sitio, vuelve a hacer clic para pasar al de debajo.', el: () => q('#stage .canvas-wrap') },
+      { title: 'Trayectos del archivo', text: 'Aquí aparecen todos los trayectos, incluso los que se esconden debajo de otros. Fíjate si cada uno está <b>abierto</b> o <b>cerrado</b>. Al seleccionarlo, su ficha te avisa de cosas raras.', el: () => parentBox('#objlist') },
+      { title: 'Capas: qué hace la láser', text: 'Asigna cada trayecto a una capa:<br><b style="color:#ff7b84">Corte exterior</b>: el contorno de la pieza.<br><b style="color:#e77ae7">Corte interior</b>: agujeros y letras caladas.<br><b style="color:#6aa8ff">Grabado de línea</b>: marca solo la raya.<br><b>Grabado de relleno</b>: oscurece todo el interior.<br>Lo que se queda sin capa, la máquina se lo salta.', el: () => q('#layerbtns') },
+      { title: 'Arreglar el archivo', text: '<b>Cerrar trayecto</b>: une el final con el principio.<br><b>Objeto a trayecto</b>: convierte un texto en dibujo, para que no cambie la letra.<br><b>Añadir puentes</b>: sujeta las islas de las letras (el centro de la O).<br><b>Eliminar trayecto</b>: borra lo que sobra, como una línea repetida.', el: () => q('#fixbtns') },
+      { title: 'Orden de las capas', text: 'La máquina hace las capas de arriba abajo. Usa ↑ y ↓. La regla es: <b>primero grabar</b>, luego los <b>cortes interiores</b> y <b>al final el contorno</b>. Si la pieza se suelta antes de tiempo, se mueve.', el: () => parentBox('#orderlist') },
+      { title: 'Energía del corte', text: 'Energía = <b>potencia ÷ velocidad × pasadas</b>. Con poca, no atraviesa. Con mucha en una sola pasada, quema o arde. Pulsa <b>Prueba de corte</b> hasta que salga ✔.', el: () => parentBox('#s-cpower') },
+      { title: 'Energía del grabado', text: 'El grabado necesita mucha menos energía: poca potencia y mucha velocidad. Pulsa <b>Prueba de grabado</b> hasta que salga ✔.<br>★ extra si pruebas los mismos ajustes con los que luego cortas.', el: () => parentBox('#s-epower') },
+      { title: 'A la láser', text: 'Cuando lo tengas, envía el archivo y mira qué hace la máquina con cada capa y en qué orden. Si algo sale mal, el resultado te dirá qué tocar.', el: () => q('#stage .statusbar .primary') },
+    ],
+    nest: [
+      { title: 'La plancha', text: 'Es un trozo de material que ya se ha usado: la zona <b>oscura</b> ya está cortada y no puedes poner piezas encima.', rect: () => svgZone(false) },
+      { title: 'La bandeja', text: 'Arrastra cada pieza desde aquí hasta la plancha. El número indica cuántas te quedan por colocar.', rect: () => svgZone(true) },
+      { title: 'Mover y girar', text: 'Haz clic en una pieza para seleccionarla.<br><kbd>R</kbd>: la gira 90°.<br>Flechas: la mueven 1 mm.<br><kbd>Supr</kbd>: la devuelve a la bandeja.<br>Una pieza en <b style="color:#ff7b84">rojo</b> está encima de otra o fuera de la plancha.', el: () => q('#stage .toolbar') },
+      { title: 'Separación', text: 'El láser quema un poco alrededor. Deja al menos <b>2 mm</b> entre piezas y <b>3 mm</b> con el borde o con la zona ya cortada.', el: () => q('#stage .canvas-wrap') },
+      { title: 'Aprovechamiento', text: 'Cuanto más juntas estén las piezas, más plancha queda libre para otro trabajo. Gira las piezas y encaja unas en los huecos de otras.', el: () => q('#nest-stats') },
+      { title: '¡A cortar!', text: 'Con todas las piezas colocadas, pulsa aquí y mira cómo trabaja la máquina.', el: () => btnsWith('CORTAR')[0] },
+    ],
+  };
+  function runTutorial(p, force) {
+    if (!TUTS[p] || !current) return;
+    S.tut = S.tut || {};
+    if (!force && S.tut[p]) return;
+    S.tut[p] = true; save.write(S);
+    setTimeout(() => { if (current && current.phase === p) Tutorial.run(TUTS[p]); }, 350);
+  }
+  $('btn-help').onclick = () => { Sound.click(); if (current && TUTS[current.phase]) runTutorial(current.phase, true); else toastMsg('En esta pantalla la máquina trabaja sola: mira qué hace con cada capa.'); };
+  function toastMsg(t) { const el = $('toast'); if (!el) return; el.textContent = t; el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 3500); }
 
   function fullSettings(item) {
     const s = JSON.parse(JSON.stringify(S.settings && S.settings.cut ? S.settings : DEFAULT_SETTINGS));
@@ -181,18 +239,19 @@
     return fresh;
   }
   function award(id, stars) { S.stars[id] = Math.max(S.stars[id] || 0, stars); save.write(S); }
-  const row = (ok, txt) => `<div class="starrow"><span class="stars">${ok ? '★' : '<span class="off">★</span>'}</span><span>${txt}</span></div>`;
+  const row = (ok, txt, tip) => `<div class="starrow"><span class="stars">${ok ? '★' : '<span class="off">★</span>'}</span><span>${txt}${!ok && tip ? `<span class="tip">👉 ${tip}</span>` : ''}</span></div>`;
+  const NEST_FIX = [[/borde de la plancha/, 'Aleja la pieza al menos 3 mm del borde (las flechas la mueven 1 mm).'], [/zona ya cortada/, 'Sepárala al menos 2 mm de la zona oscura.'], [/otra pieza/, 'Deja al menos 2 mm entre piezas.']];
   const rulesHTML = (fresh) => fresh.map((r) => `<div class="newrule">📒 <b>Nueva regla:</b> ${RULES[r]}</div>`).join('');
   function nextButton() {
     const list = MODES[current.mode].list();
     const has = current.idx + 1 < list.length;
     return [has ? 'Siguiente reto →' : 'Volver al menú', 'primary', () => { closeModal(); const m = current.mode, i = current.idx; destroyView(); if (has) start(m, i + 1); else { openMode = m; board(); } }];
   }
-  function destroyView() { if (current && current.view && current.view.destroy) current.view.destroy(); current = null; }
+  function destroyView() { Tutorial.stop(); if (current && current.view && current.view.destroy) current.view.destroy(); current = null; }
   function defectList(ev, extra = []) {
     const lines = [];
-    for (const d of ev.defects) lines.push(`<li class="${d.sev === 'fatal' ? 'bad' : 'meh'}">${d.msg}</li>`);
-    for (const d of extra) lines.push(`<li class="bad">${d}</li>`);
+    for (const d of ev.defects) lines.push(`<li class="${d.sev === 'fatal' ? 'bad' : 'meh'}">${d.msg}${d.fix ? `<span class="tip">👉 ${d.fix}</span>` : ''}</li>`);
+    for (const d of extra) { const f = NEST_FIX.find(([re]) => re.test(d)); lines.push(`<li class="bad">${d}${f ? `<span class="tip">👉 ${f[1]}</span>` : ''}</li>`); }
     if (!lines.length) lines.push('<li class="good">Todo perfecto: la máquina ha hecho justo lo que querías.</li>');
     return `<ul class="result-list">${lines.join('')}</ul>`;
   }
@@ -206,25 +265,27 @@
     award(it.id, stars);
     stars ? Sound.good() : Sound.drop();
     modal(`<h2>${it.title}</h2><div class="bigstars">${starsHTML(stars)}</div>
-      ${row(s1, `Coincidencia ${Math.round(iou * 100)} % (★ desde 80 %)`)}
-      ${row(s2, 'Precisión: 92 % o más')}
-      ${row(s3, `Operaciones de trayecto: ${ops} (par ${it.par})`)}
+      ${row(s1, `Coincidencia ${Math.round(iou * 100)} % (★ desde 80 %)`, `Pista: ${it.hint} Superpón tus formas al boceto naranja.`)}
+      ${row(s2, 'Precisión: 92 % o más', 'Ajusta posición y tamaño escribiendo en los campos X, Y, An y Al (en mm) en vez de arrastrar. Las cuadrículas son de 5 mm.')}
+      ${row(s3, `Operaciones de trayecto: ${ops} (par ${it.par})`, s1 ? `Se puede hacer con ${it.par}: apila primero todas las formas y combínalas a la vez (Mayús+clic para seleccionar varias). Pulsa «Repetir desde cero» para volver a contar.` : 'Primero consigue el 80 % de coincidencia.')}
       ${rulesHTML(fresh)}`,
       [['Seguir retocando', '', closeModal], ['Repetir desde cero', '', () => { closeModal(); const m = current.mode, i = current.idx; destroyView(); start(m, i); }], nextButton()]);
   }
 
   function prepResult(res) {
     const it = current.item, ev = res.ev;
-    const s1 = res.good === res.total, s2 = s1 && !ev.defects.length, s3 = s2 && current.attempts === 1;
+    const st = current.prep, usesEng = st.elements.some((e) => !e.deleted && (e.layer === 'fill' || e.layer === 'line'));
+    const cutOk = st.okCut === JSON.stringify(st.settings.cut), engOk = !usesEng || st.okEng === JSON.stringify(st.settings.eng);
+    const s1 = res.good === res.total, s2 = s1 && !ev.defects.length, s3 = s2 && cutOk && engOk;
     const stars = [s1, s2, s3].filter(Boolean).length;
     const fresh = learn([...ev.rules, ...(current.prep.tests ? ['material'] : [])]);
     award(it.id, stars);
     mood(s2, res.good);
     $('cl-request').textContent = res.good === 0 ? '¿Y mis piezas? Así no me sirven…' : s2 ? '¡Perfectas! Justo lo que quería.' : 'Me las llevo… pero hay cosas que mejorar.';
     modal(`<h2>${it.title}: ${res.good} de ${res.total} piezas buenas</h2><div class="bigstars">${starsHTML(stars)}</div>
-      ${row(s1, 'Todas las piezas se pueden entregar')}
-      ${row(s2, 'Acabado perfecto, sin ningún defecto')}
-      ${row(s3, `A la primera (intentos: ${current.attempts})`)}
+      ${row(s1, 'Todas las piezas se pueden entregar', 'Mira abajo los errores en rojo: cada uno dice qué tocar.')}
+      ${row(s2, 'Acabado perfecto, sin ningún defecto', 'Arregla también los avisos en amarillo.')}
+      ${row(s3, 'Como en un taller de verdad: probaste antes los ajustes con los que cortaste', !cutOk ? 'Haz una «Prueba de corte» con los ajustes finales y que salga ✔ (si cambias algo después, repite la prueba).' : 'Haz también una «Prueba de grabado» con los ajustes finales y que salga ✔.')}
       <h3>Qué ha pasado en la máquina</h3>${defectList(ev)}${rulesHTML(fresh)}`,
       [['Corregir el archivo', '', () => { closeModal(); phase('prep'); }], nextButton()]);
   }
@@ -236,9 +297,9 @@
     const fresh = learn(['separacion', ...(s2 ? ['aprovechar'] : [])]);
     award(it.id, stars);
     modal(`<h2>${it.title}: ${res.good} de ${res.total} piezas buenas</h2><div class="bigstars">${starsHTML(stars)}</div>
-      ${row(s1, 'Todas las piezas salen bien')}
-      ${row(s2, `Aprovechamiento ${Math.round(res.util * 100)} % (★ desde ${Math.round(it.use[0] * 100)} %)`)}
-      ${row(s3, `Encaje experto (★ desde ${Math.round(it.use[1] * 100)} %)`)}
+      ${row(s1, 'Todas las piezas salen bien', 'Mira abajo qué pieza falló y por qué.')}
+      ${row(s2, `Aprovechamiento ${Math.round(res.util * 100)} % (★ desde ${Math.round(it.use[0] * 100)} %)`, s1 ? 'Junta más las piezas (sin bajar de 2 mm) y ocupa un rectángulo lo más pequeño posible.' : 'Primero, que todas las piezas salgan bien.')}
+      ${row(s3, `Encaje experto (★ desde ${Math.round(it.use[1] * 100)} %)`, s1 ? 'Gira piezas con R para encajar unas en los huecos de otras y aprovecha los rincones junto a la zona oscura.' : 'Primero, que todas las piezas salgan bien.')}
       <h3>Qué ha pasado</h3>${defectList(res.ev, res.nestDefects)}${rulesHTML(fresh)}`,
       [['Recolocar', '', () => { closeModal(); current.nest = { copies: current.nest.copies.map((c) => Object.assign({}, c)), used: current.nest.used }; phase('nest'); }],
        ['Empezar de cero', '', () => { closeModal(); current.nest = {}; phase('nest'); }], nextButton()]);

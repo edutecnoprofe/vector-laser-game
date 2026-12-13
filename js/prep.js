@@ -93,7 +93,7 @@
 
     const panel = document.createElement('div'); panel.className = 'prep-panel';
     panel.innerHTML = `
-      <div class="side-box"><h4>Objetos del archivo</h4><div class="objlist" id="objlist"></div></div>
+      <div class="side-box"><h4>Trayectos del archivo</h4><div class="objlist" id="objlist"></div></div>
       <div class="side-box"><h4 id="sel-title">Nada seleccionado</h4><div class="props" id="props"></div>
         <div class="layerbtns" id="layerbtns">
           <button data-l="cutOut" class="cutOut">■ Corte exterior</button><button data-l="cutIn" class="cutIn">■ Corte interior</button>
@@ -102,7 +102,7 @@
         </div>
         <div class="layerbtns" id="fixbtns">
           <button data-f="close">Cerrar trayecto</button><button data-f="convert">Objeto a trayecto</button>
-          <button data-f="bridges">Añadir puentes</button><button data-f="delete">Eliminar objeto</button>
+          <button data-f="bridges">Añadir puentes</button><button data-f="delete">Eliminar trayecto</button>
         </div></div>
       <div class="side-box"><h4>Orden de las capas en la máquina</h4><div class="muted">La láser hace las capas de arriba abajo.</div><div class="objlist" id="orderlist"></div></div>
       <div class="side-box"><h4><span style="color:#ff7b84">■</span><span style="color:#e77ae7">■</span> Capas de corte · ${this.mat.name}</h4>
@@ -196,6 +196,7 @@
     else if (r.faint) { msg = 'Grabado casi invisible: le falta energía.'; Sound.drop(); }
     else if (r.dark) { msg = 'Grabado muy hondo y quemado, con humo marrón alrededor.'; Sound.drop(); }
     else { msg = '✔ Grabado nítido y de buen tono.'; Sound.good(); }
+    this.state.okEng = msg.startsWith('✔') ? JSON.stringify(this.state.settings.eng) : null;
     this.panel.querySelector('#testres').textContent = `Prueba ${this.state.tests} (grabado): ${msg}`;
   };
 
@@ -208,6 +209,7 @@
     else if (!r.through) { msg = `El cuadradito no se suelta: el láser no ha atravesado (≈${Math.round(Math.min(r.total, 1) * 100)} % del grosor).`; Sound.bad(); }
     else if (r.char) { msg = 'Se suelta, pero con los bordes negros y carbonizados.'; Sound.drop(); }
     else { msg = '✔ El cuadradito cae limpio, con el borde dorado.'; Sound.good(); }
+    this.state.okCut = msg.startsWith('✔') ? JSON.stringify(this.state.settings.cut) : null;
     box.textContent = `Prueba ${this.state.tests} (corte): ${msg}`;
     this.state.lastTest = msg;
   };
@@ -279,13 +281,32 @@
     return rows.join('<br>');
   };
 
+  // Qué tiene que tocar el alumno para arreglar cada defecto
+  function fixFor(rule, msg) {
+    if (rule === 'energia') {
+      if (/grabado/i.test(msg)) return 'En «Capas de grabado» cambia potencia y velocidad y comprueba con «Prueba de grabado» hasta que salga ✔.';
+      if (/no ha atravesado/.test(msg)) return 'En «Capas de corte» sube la potencia, baja la velocidad o añade una pasada. Comprueba con «Prueba de corte».';
+      return 'En «Capas de corte» baja la potencia o sube la velocidad (y añade una pasada si deja de atravesar). Comprueba con «Prueba de corte».';
+    }
+    if (rule === 'islas') return /letras/.test(msg) ? 'Selecciona las letras y pulsa «Añadir puentes».' : 'Ese dibujo va grabado, no cortado: ponlo en «Grabado línea» o «Grabado relleno».';
+    if (rule === 'cerrado') return /eliminado el contorno/.test(msg) ? 'Pulsa «Corregir el archivo» y no borres el contorno de la pieza.' : 'Las líneas abiertas van en «Grabado línea». No las cierres ni las cortes.';
+    return {
+      capas: 'Selecciona ese trayecto (en la vista o en la lista «Trayectos del archivo») y pulsa el botón de la capa que pide el cliente.',
+      duplicado: 'Busca el trayecto cuya ficha dice «Ocupa exactamente el mismo sitio que…» y pulsa «Eliminar trayecto».',
+      texto: 'Selecciona el texto y pulsa «Objeto a trayecto».',
+      fino: 'Pon la rayita en «Grabado línea».',
+      secuencia: 'En «Orden de las capas en la máquina», sube los grabados con ↑ para que vayan antes que los cortes.',
+      orden: 'Contorno en «Corte exterior» y agujeros o letras caladas en «Corte interior». En el orden de capas, «Corte interior» va antes que «Corte exterior».',
+    }[rule] || '';
+  }
+
   // Evalúa el archivo: qué pasará con cada pieza (igual para todas las copias)
   function evaluatePrep(level, state) {
     const mat = MATERIALS[level.material];
     const en = energy(state.settings.cut, mat);
     const ee = engraveEnergy(state.settings.eng, mat);
     const defects = [], rules = new Set();
-    const add = (sev, msg, rule) => { defects.push({ sev, msg }); if (rule) rules.add(rule); };
+    const add = (sev, msg, rule) => { defects.push({ sev, msg, fix: fixFor(rule, msg) }); if (rule) rules.add(rule); };
     const els = state.elements.filter((e) => !e.deleted);
     rules.add('capas');
     if (en.fire) add('fatal', `¡El material (${mat.name.toLowerCase()}) ha prendido! Demasiada energía en cada pasada.`, 'energia');

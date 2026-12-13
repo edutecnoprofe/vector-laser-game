@@ -109,6 +109,9 @@
     this.btnCut = document.createElement('button'); this.btnCut.className = 'primary'; this.btnCut.textContent = '▶ ¡CORTAR!';
     this.btnCut.onclick = () => this.cut();
     if (!this.o.auto) sb.appendChild(this.btnCut);
+    this.btnFast = document.createElement('button'); this.btnFast.style.display = 'none';
+    this.btnFast.onclick = () => { this.speed = this.speed === 1 ? 4 : 1; this.btnFast.textContent = this.speed === 1 ? '⏩ Más rápido' : '▶ Velocidad normal'; };
+    sb.appendChild(this.btnFast);
     this.host.appendChild(sb);
 
     if (this.o.task) this.side.innerHTML = this.o.task;
@@ -233,54 +236,121 @@
     return out;
   };
 
+  // Velocidades de la simulación (mm de recorrido por segundo de animación)
+  const SIM = { cut: 40, line: 30, fillRate: 260, lineGap: 1.4, minFill: 1500, text: 1800, maxTotal: 26000 };
+  let clipN = 0;
+
   Nest.prototype.cut = function () {
     if (this.cutting || this.dead) return;
     this.cutting = true; this.btnCut.disabled = true; this.selId = null; this.render(true);
     const ev = this.o.ev || evaluatePrep(this.level, { elements: this.types[0].elements, settings: this.o.settings });
     const per = this.copyDefects();
+    const globalFatal = ev.defects.some((d) => d.sev === 'fatal');
     const s = this.o.settings;
     const ordIdx = (k) => s.order.indexOf(k);
     const jobs = [];
     const fx = this.gFx; fx.innerHTML = '';
     this.gPieces.innerHTML = '';
     const groups = {};
+    const through = ev.energy.through && !ev.energy.fire;
+    this.cutInfo = { groups, fatal: {}, through };
     for (const c of this.state.copies) {
+      this.cutInfo.fatal[c.id] = globalFatal || per[c.id].length > 0;
       const gp = el('g', {}, fx); groups[c.id] = gp;
       const f = this.xf(c);
       for (const e of this.types[c.t].elements.filter((x) => !x.deleted && x.layer)) {
-        if (e.kind === 'text') { jobs.push({ order: ordIdx(e.layer), copy: c.id, text: e, f, g: gp, len: 30 }); continue; }
+        if (e.kind === 'text') { jobs.push({ order: ordIdx(e.layer), copy: c.id, text: e, f, g: gp, t: SIM.text }); continue; }
         const o = e.layer === 'cutOut' ? ordIdx('cutOuter') : e.layer === 'cutIn' ? ordIdx('cutInner') : ordIdx(e.layer);
-        if (e.layer === 'fill' && (e.closed || !e.lines)) { const k = ev.skewEngrave ? 2.5 : 0; jobs.push({ order: o, copy: c.id, fillMP: G.mapMP(e.mp, (x, y) => { const q = f(x, y); return [q[0] + k, q[1] + k * 0.7]; }), g: gp, len: 20 }); continue; }
-        const polylines = e.lines ? e.lines.map((l) => (e.closed ? l.concat([l[0]]) : l).map(([x, y]) => f(x, y))) : e.mp.flatMap((poly) => poly.map((r) => r.map(([x, y]) => f(x, y))));
-        const shift = (!isCutLayer(e.layer) && ev.skewEngrave) || (isCutLayer(e.layer) && e.role !== 'outer' && ev.skewInner);
-        for (const pl of polylines) jobs.push({ order: o, copy: c.id, line: shift ? pl.map(([x, y]) => [x + 2.5, y + 1.8]) : pl, layer: e.layer, dup: !!e.dupOf, g: gp, len: G.lineLength(pl) });
+        if (e.layer === 'fill' && (e.closed || !e.lines)) {
+          const k = ev.skewEngrave ? 2.5 : 0;
+          const area = Math.abs(G.areaMP(e.mp));
+          jobs.push({ order: o, copy: c.id, fillMP: G.mapMP(e.mp, (x, y) => { const q = f(x, y); return [q[0] + k, q[1] + k * 0.7]; }), g: gp, t: Math.max(SIM.minFill, (area / SIM.lineGap / SIM.fillRate) * 1000) });
+          continue;
+        }
+        const isC = isCutLayer(e.layer);
+        // qué cae por la rejilla al cerrar este trayecto
+        const drops = isC && e.role !== 'outer' && ((e.kind === 'letters' && !e.bridges) || e.badCut === 'island' || e.converted || e.role === 'hole');
+        const shift = (!isC && ev.skewEngrave) || (isC && e.role !== 'outer' && ev.skewInner);
+        const rings = e.lines ? e.lines.map((l) => ({ r: e.closed ? l.concat([l[0]]) : l, fall: false }))
+          : e.mp.flatMap((poly) => poly.map((r, ri) => ({ r, fall: drops && ((e.kind === 'letters' || e.converted) ? ri > 0 : ri === 0) })));
+        for (const { r, fall } of rings) {
+          let pl = r.map(([x, y]) => f(x, y));
+          if (shift) pl = pl.map(([x, y]) => [x + 2.5, y + 1.8]);
+          const len = G.lineLength(pl);
+          jobs.push({ order: o, copy: c.id, line: pl, layer: e.layer, dup: !!e.dupOf, g: gp, len, t: (len / (isC ? SIM.cut : SIM.line)) * 1000 * (isC ? s.cut.passes || 1 : 1),
+            fall: fall && through ? pl : null, outer: isC && e.role === 'outer' && !e.dupOf });
+        }
       }
     }
     jobs.sort((a, b) => a.order - b.order);
-    const total = jobs.reduce((t, j) => t + j.len, 0) || 1;
-    const dur = Math.min(9000, 3500 + this.state.copies.length * 400);
+    // si el trabajo es muy largo, se acelera todo por igual
+    let T = jobs.reduce((t, j) => t + j.t, 0) || 1;
+    if (T > SIM.maxTotal) { const k = SIM.maxTotal / T; jobs.forEach((j) => { j.t *= k; }); T = SIM.maxTotal; }
+    // la pieza sale cuando se termina el último trozo de su contorno
+    const lastOuter = {};
+    jobs.forEach((j, i) => { if (j.outer) lastOuter[j.copy] = i; });
+    Object.entries(lastOuter).forEach(([cid, i]) => { jobs[i].release = cid; });
+
     const head = el('circle', { r: 5, fill: 'url(#lg)', cx: -20, cy: -20 }, this.svg);
-    const tStart = performance.now();
+    this.speed = 1;
+    this.btnFast.style.display = ''; this.btnFast.textContent = '⏩ Más rápido'; 
+    let simT = 0, last = performance.now();
     let idx = 0, acc = 0, current = null;
     const en = ev.energy, ee = ev.engrave || { faint: false, dark: false };
     const look = { cut: en.char ? '#1a0d05' : '#3a2210', cutW: en.char ? 0.9 : 0.35, through: en.through, eng: ee.faint ? 'rgba(106,63,27,0.25)' : ee.dark ? '#24140a' : '#6a3f1b', fill: ee.faint ? 'rgba(59,36,18,0.25)' : ee.dark ? '#1c0f06' : '#3b2412' };
     Sound.buzzStart();
     const fireAt = en.fire || (ee.fire && jobs.some((j) => !isCutLayer(j.layer))) ? 0.35 : 2;
+    const finish = () => { Sound.buzzStop(); this.btnFast.style.display = 'none'; this.finishCut(ev, per, groups, head); };
     const step = (now) => {
       if (this.dead) return;
-      const prog = Math.min(1, (now - tStart) / dur);
-      const target = prog * total;
-      while (idx < jobs.length && acc + jobs[idx].len <= target) { if (!current || current.job !== jobs[idx]) this.drawJob(jobs[idx], 1, look); else this.updateJob(current, 1, head); acc += jobs[idx].len; idx++; current = null; }
+      simT += (now - last) * this.speed; last = now;
+      const prog = Math.min(1, simT / T);
+      const target = prog * T;
+      while (idx < jobs.length && acc + jobs[idx].t <= target) {
+        const j = jobs[idx];
+        if (!current || current.job !== j) this.drawJob(j, 1, look); else this.updateJob(current, 1, head);
+        this.jobDone(j);
+        acc += j.t; idx++; current = null;
+      }
       if (idx < jobs.length) {
         const j = jobs[idx];
         if (!current || current.job !== j) current = { job: j, node: this.drawJob(j, 0, look) };
-        this.updateJob(current, (target - acc) / j.len, head);
+        this.updateJob(current, (target - acc) / j.t, head);
       }
-      if (prog >= fireAt) { this.fire(); Sound.buzzStop(); this.finishCut(ev, per, groups, head); return; }
+      if (prog >= fireAt) { this.fire(); finish(); return; }
       if (prog < 1) this.raf = requestAnimationFrame(step);
-      else { Sound.buzzStop(); this.finishCut(ev, per, groups, head); }
+      else finish();
     };
     this.raf = requestAnimationFrame(step);
+  };
+
+  // Al terminar un trayecto: caen los recortes interiores o se suelta la pieza
+  Nest.prototype.jobDone = function (j) {
+    const info = this.cutInfo;
+    if (j.fall) {
+      el('path', { d: G.pathFromLine(j.fall) + 'Z', fill: '#1b1e27', stroke: 'none' }, j.g);
+      const pth = el('path', { d: G.pathFromLine(j.fall) + 'Z', fill: this.mat.color, stroke: '#3a2210', 'stroke-width': 0.3 }, this.gFx);
+      requestAnimationFrame(() => pth.classList.add('falling'));
+      Sound.drop();
+    }
+    if (j.release && info.through) {
+      const c = this.state.copies.find((x) => x.id === j.release);
+      if (!c || info.fatal[c.id]) return;
+      this.releaseCopy(c);
+    }
+  };
+
+  Nest.prototype.releaseCopy = function (c) {
+    const g = this.cutInfo.groups[c.id];
+    if (g.released) return; g.released = true;
+    const d = G.pathFromMP(this.pieceMP(c));
+    const hole = el('path', { d, fill: '#1b1e27', 'fill-rule': 'evenodd' });
+    this.gFx.insertBefore(hole, g);
+    const body = el('path', { d, fill: this.mat.color, 'fill-rule': 'evenodd', stroke: '#3a2210', 'stroke-width': 0.35 });
+    g.insertBefore(body, g.firstChild);
+    el('path', { d, fill: 'none', stroke: '#000', 'stroke-width': 0.6, opacity: 0.45, transform: 'translate(2.5 4)' }, g).parentNode.insertBefore(g.lastChild, body);
+    g.classList.add('lift');
+    Sound.snap();
   };
 
   Nest.prototype.drawJob = function (j, done, look) {
@@ -290,7 +360,16 @@
       t.setAttribute('x', p[0]); t.setAttribute('y', p[1]); t.textContent = j.text.text;
       return t;
     }
-    if (j.fillMP) return el('path', { d: G.pathFromMP(j.fillMP), fill: look.fill, 'fill-rule': 'evenodd', opacity: done ? 0.9 : 0 }, j.g);
+    if (j.fillMP) {
+      // grabado de relleno: barrido línea a línea de arriba abajo
+      const bb = G.bboxMP(j.fillMP);
+      const id = 'fclip' + (++clipN);
+      const cp = el('clipPath', { id }, this.svg.querySelector('defs'));
+      const rect = el('rect', { x: bb.x - 1, y: bb.y - 1, width: bb.w + 2, height: done ? bb.h + 2 : 0 }, cp);
+      const pth = el('path', { d: G.pathFromMP(j.fillMP), fill: look.fill, 'fill-rule': 'evenodd', opacity: 0.9, 'clip-path': `url(#${id})` }, j.g);
+      pth._rect = rect; pth._bb = bb;
+      return pth;
+    }
     const isCut = isCutLayer(j.layer);
     const color = isCut ? (!look.through ? 'rgba(60,35,15,0.35)' : j.dup ? '#120803' : look.cut) : look.eng;
     const w = isCut ? (j.dup ? 1.1 : look.cutW) : 0.4;
@@ -298,6 +377,7 @@
   };
   Nest.prototype.updateJob = function (cur, part, head) {
     const j = cur.job, n = cur.node;
+    part = Math.max(0, Math.min(1, part));
     if (j.line) {
       n.setAttribute('stroke-dashoffset', j.len * (1 - part));
       let d = part * j.len, i = 1;
@@ -305,6 +385,13 @@
       const a = j.line[Math.min(i - 1, j.line.length - 1)], b = j.line[Math.min(i, j.line.length - 1)];
       const sl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       head.setAttribute('cx', a[0] + (b[0] - a[0]) * Math.min(1, d / sl)); head.setAttribute('cy', a[1] + (b[1] - a[1]) * Math.min(1, d / sl));
+    } else if (n._rect) {
+      const bb = n._bb, rows = Math.max(1, bb.h / SIM.lineGap);
+      const y = bb.y + bb.h * part;
+      n._rect.setAttribute('height', bb.h * part + 1);
+      const row = Math.floor(part * rows), frac = part * rows - row;
+      head.setAttribute('cy', y);
+      head.setAttribute('cx', row % 2 ? bb.x + bb.w * (1 - frac) : bb.x + bb.w * frac);
     } else {
       n.setAttribute('opacity', 0.9 * part);
       const bb = n.getBBox(); head.setAttribute('cx', bb.x + bb.width * part); head.setAttribute('cy', bb.y + bb.height * ((part * 7) % 1));
@@ -322,30 +409,20 @@
 
   Nest.prototype.finishCut = function (ev, per, groups, head) {
     head.remove();
-    const globalFatal = ev.defects.some((d) => d.sev === 'fatal');
     let good = 0;
     for (const c of this.state.copies) {
-      const fatal = globalFatal || per[c.id].length > 0;
-      const g = groups[c.id], f = this.xf(c);
-      if (!fatal) {
-        good++;
-        el('path', { d: G.pathFromMP(this.pieceMP(c)), fill: 'none', stroke: '#000', 'stroke-width': 0.6, opacity: 0.4, transform: 'translate(1.2 1.6)' }, g);
-        g.classList.add('lift');
-      } else {
+      const fatal = this.cutInfo.fatal[c.id];
+      const g = groups[c.id];
+      if (!fatal) { good++; this.releaseCopy(c); }
+      else {
         const s = this.size(c);
         el('text', { x: c.x + s.w / 2, y: c.y + s.h / 2 + 3, 'font-size': 10, 'text-anchor': 'middle', fill: '#e63946', 'font-weight': 900 }, g).textContent = '✕';
-      }
-      if (!ev.energy.through || ev.energy.fire) continue;
-      // lo que cae por la rejilla: agujeros, islas de letras sin puentes, interiores cortados
-      for (const e of this.types[c.t].elements.filter((x) => !x.deleted && isCutLayer(x.layer) && ((x.kind === 'letters' && !x.bridges) || x.badCut === 'island' || x.converted || x.role === 'hole'))) {
-        const pieces = e.kind === 'letters' || e.converted ? e.mp.flatMap((p) => p.slice(1)) : e.mp.map((p) => p[0]);
-        for (const r of pieces) { const pth = el('path', { d: G.pathFromMP([[r.map(([x, y]) => f(x, y))]]), fill: this.mat.color, stroke: '#3a2210', 'stroke-width': 0.3 }, this.gFx); setTimeout(() => pth.classList.add('falling'), 200 + Math.random() * 500); }
       }
     }
     if (good === this.state.copies.length && !ev.defects.length) Sound.good(); else if (good) Sound.drop(); else Sound.bad();
     const nestDefects = [...new Set(Object.values(per).flat())];
     const util = this.utilization();
-    this.doneT = setTimeout(() => { if (!this.dead) this.onDone({ ev, good, total: this.state.copies.length, nestDefects, util }); }, 1600);
+    this.doneT = setTimeout(() => { if (!this.dead) this.onDone({ ev, good, total: this.state.copies.length, nestDefects, util }); }, 1800);
   };
 
   window.Nest = Nest;
