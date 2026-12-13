@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haz y Corta · Taller de diseño para láser</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- Portada -->
+  <section id="screen-title" class="screen active">
+    <div class="title-card">
+      <svg class="title-art" viewBox="0 0 400 160" aria-hidden="true">
+        <defs>
+          <pattern id="hc" width="12" height="10.4" patternUnits="userSpaceOnUse"><path d="M3 0 L9 0 L12 5.2 L9 10.4 L3 10.4 L0 5.2 Z" fill="none" stroke="#3a4152" stroke-width="1"/></pattern>
+          <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#ff5a4e"/><stop offset="1" stop-color="#ff5a4e" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="400" height="160" fill="#262b38"/><rect width="400" height="160" fill="url(#hc)"/>
+        <rect x="40" y="22" width="320" height="116" rx="2" fill="#d8b27a"/>
+        <path d="M40 50 Q200 40 360 56 M40 92 Q200 84 360 98 M40 120 Q210 112 360 126" stroke="#c49a5c" stroke-width="2" fill="none"/>
+        <path id="tpath" d="M110 112 L110 70 L90 70 L130 38 L170 70 L150 70 L150 112 Z" fill="none" stroke="#7a4a1e" stroke-width="2.5"/>
+        <rect x="120" y="82" width="20" height="16" fill="none" stroke="#1d70d6" stroke-width="2"/>
+        <circle cx="130" cy="56" r="5" fill="none" stroke="#e63946" stroke-width="2"/>
+        <path d="M220 112 Q210 60 260 46 Q310 60 300 112 Z" fill="none" stroke="#e63946" stroke-width="2.5" stroke-dasharray="300" stroke-dashoffset="80"/>
+        <circle cx="300" cy="104" r="16" fill="url(#glow)"/>
+      </svg>
+      <h1>HAZ Y CORTA</h1>
+      <p class="subtitle">Taller de diseño vectorial para corte y grabado láser</p>
+      <p class="pitch">Tres minijuegos para aprender a <b>diseñar con vectores</b>, <b>preparar el grabado y el corte</b> y <b>aprovechar la plancha</b>, y un modo taller con encargos completos. La máquina hará <b>exactamente</b> lo que diga tu archivo.</p>
+      <div class="title-buttons">
+        <button id="btn-start" class="big">Empezar turno</button>
+        <button id="btn-reset" class="ghost">Borrar progreso</button>
+      </div>
+      <p class="credits">Diseñas como en <b>Inkscape</b> y preparas como en <b>Falcon Design</b>. Ratón y teclado.</p>
+    </div>
+  </section>
+
+  <!-- Tablero de encargos -->
+  <section id="screen-board" class="screen">
+    <header class="topbar"><div class="brand">HAZ Y CORTA</div><div class="spacer"></div><div id="star-total" class="pill"></div><button class="icon mute-btn" title="Sonido">🔊</button></header>
+    <div class="board">
+      <h2 id="board-title">Elige minijuego</h2>
+      <div id="orders" class="orders"></div>
+      <div class="notebook">
+        <h3>Cuaderno del taller</h3>
+        <p class="muted">Cada regla aparece aquí cuando la ves pasar en la máquina.</p>
+        <ul id="rules-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Taller -->
+  <section id="screen-work" class="screen">
+    <header class="topbar">
+      <button id="btn-back" class="icon" title="Volver a los encargos">←</button>
+      <div class="brand small">HAZ Y CORTA</div>
+      <nav class="phases">
+        <span data-phase="design">1 · Diseñar <small>Inkscape</small></span>
+        <span data-phase="prep">2 · Preparar <small>Falcon Design</small></span>
+        <span data-phase="nest">3 · Encajar y cortar</span>
+      </nav>
+      <div class="spacer"></div>
+      <button id="btn-pause" class="icon" title="Pausa (Esc)">⏸</button>
+      <button class="icon mute-btn" title="Sonido">🔊</button>
+    </header>
+    <div class="work">
+      <aside class="client">
+        <div class="client-head"><div class="avatar" id="cl-avatar"></div><div><b id="cl-name"></b><div class="muted" id="cl-role"></div></div></div>
+        <p class="bubble" id="cl-request"></p>
+        <div class="order-facts"><div><span>Material</span><b id="cl-material"></b></div><div><span id="cl-copies-label">Copias</span><b id="cl-copies"></b></div></div>
+        <div id="phase-side"></div>
+      </aside>
+      <main id="stage"></main>
+    </div>
+  </section>
+
+  <div id="overlay" class="overlay hidden"><div class="modal" id="modal"></div></div>
+  <div id="toast" class="toast hidden"></div>
+</div>
+<script src="lib/polygon-clipping.umd.min.js"></script>
+<script src="js/geom.js"></script>
+<script src="js/font.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/design.js"></script>
+<script src="js/prep.js"></script>
+<script src="js/nest.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

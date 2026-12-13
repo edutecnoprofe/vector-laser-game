@@ -1,0 +1,374 @@
+/* Fase 2: preparar el archivo para la láser (capas, errores del archivo, potencia/velocidad/pasadas). */
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const LAYER = { cut: 'Corte', line: 'Grabado de línea', fill: 'Grabado de relleno' };
+  const COLOR = { cut: '#e63946', line: '#1d70d6', fill: '#111' };
+
+  // Construye la lista de objetos del archivo a partir del diseño del alumno y los extras del cliente
+  function buildElements(level, designMP) {
+    const tb = G.bboxMP(level.target()), db = G.bboxMP(designMP);
+    const dx = db.cx - tb.cx, dy = db.cy - tb.cy;
+    const mv = (x, y) => [x + dx, y + dy];
+    const els = [];
+    const holes = [];
+    designMP.forEach((poly, pi) => {
+      els.push({ id: 'c' + pi, role: 'outer', kind: 'path', closed: true, mp: [[poly[0]]], nodes: poly[0].length - 1 });
+      poly.slice(1).forEach((ring, ri) => holes.push({ id: `h${pi}_${ri}`, role: 'hole', kind: 'path', closed: true, mp: [[ring]], nodes: ring.length - 1 }));
+    });
+    for (const x of level.extras()) {
+      const e = Object.assign({ role: 'extra' }, x);
+      if (e.mp) { e.mp = G.mapMP(e.mp, mv); e.nodes = e.mp.reduce((s, p) => s + p.reduce((t, r) => t + r.length - 1, 0), 0); }
+      if (e.lines) { e.lines = G.mapLines(e.lines, mv); e.nodes = e.lines.reduce((s, l) => s + l.length, 0); }
+      if (e.box) { e.box = { x: e.box.x + dx, y: e.box.y + dy, cell: e.box.cell }; }
+      if (e.kind === 'letters') {
+        const ls = makeLetters(e.text, e.box.x, e.box.y, e.box.cell);
+        e.letters = ls; e.mp = ls.flatMap((l) => l.mp); e.closed = true;
+        e.islands = ls.reduce((s, l) => s + l.mp.reduce((t, p) => t + p.length - 1, 0), 0);
+        e.nodes = e.mp.reduce((s, p) => s + p.reduce((t, r) => t + r.length - 1, 0), 0);
+      }
+      els.push(e);
+    }
+    els.push(...holes);
+    if (level.duplicateContour && els[0]) els.push(Object.assign({}, els[0], { id: 'dup', dupOf: els[0].id }));
+    let n = 1;
+    for (const e of els) { if (!e.name || e.name === 'Trayecto') e.name = 'Trayecto ' + n; n++; e.layer = null; }
+    return els;
+  }
+
+  function energy(settings, mat) {
+    const perPass = (settings.power / settings.speed) * mat.k;
+    return { perPass, total: perPass * settings.passes, through: perPass * settings.passes >= 1, char: perPass > mat.char, fire: !!mat.fire && perPass > mat.fire };
+  }
+  // Grabado: una pasada. Ideal entre 0,08 y 0,45 del grosor.
+  function engraveEnergy(eng, mat) {
+    const e = (eng.power / eng.speed) * mat.k;
+    return { e, faint: e < 0.08, dark: e > 0.45 && e < 1, through: e >= 1, fire: !!mat.fire && e > mat.fire };
+  }
+  const ORDER_LABEL = { fill: 'Grabado de relleno', line: 'Grabado de línea', cutInner: 'Corte interior (agujeros, letras…)', cutOuter: 'Corte exterior (contorno)' };
+  const DEFAULT_SETTINGS = { cut: { power: 100, speed: 6, passes: 1 }, eng: { power: 40, speed: 20 }, order: ['fill', 'line', 'cutInner', 'cutOuter'] };
+  const cloneSettings = (s) => JSON.parse(JSON.stringify(s && s.cut ? s : DEFAULT_SETTINGS));
+
+  function Prep(level, state, designMP, host, side, onDone, opts = {}) {
+    this.level = level; this.state = state; this.host = host; this.side = side; this.onDone = onDone; this.opts = opts;
+    this.mat = MATERIALS[level.material];
+    if (!state.elements) {
+      state.elements = buildElements(level, designMP);
+      state.settings = cloneSettings(opts.settings);
+      state.tests = 0;
+    }
+    this.selId = null;
+    this.build();
+    this.render();
+  }
+
+  Prep.prototype.build = function () {
+    this.host.innerHTML = '';
+    const lay = document.createElement('div'); lay.className = 'prep-layout';
+    const left = document.createElement('div'); left.style.display = 'flex'; left.style.flexDirection = 'column'; left.style.minHeight = 0;
+    const tb = document.createElement('div'); tb.className = 'toolbar';
+    tb.innerHTML = '<b>Vista de la máquina</b><span class="hint-line">Haz clic en un objeto. Si hay varios en el mismo sitio, vuelve a hacer clic para pasar al de debajo.</span>';
+    left.appendChild(tb);
+    const wrap = document.createElement('div'); wrap.className = 'canvas-wrap';
+    const all = this.state.elements.flatMap((e) => e.mp ? e.mp.flat() : e.lines ? e.lines : []);
+    const b = G.bboxPts(all.flat().length ? all.flat() : [[0, 0]]);
+    const pad = 8;
+    this.svg = el('svg', { class: 'canvas', viewBox: `${b.x - pad} ${b.y - pad} ${b.w + pad * 2} ${b.h + pad * 2}` });
+    const defs = el('defs', {}, this.svg);
+    const pat = el('pattern', { id: 'hc2', width: 3, height: 2.6, patternUnits: 'userSpaceOnUse' }, defs);
+    el('path', { d: 'M0.75 0 L2.25 0 L3 1.3 L2.25 2.6 L0.75 2.6 L0 1.3 Z', fill: 'none', stroke: '#3a4152', 'stroke-width': 0.15 }, pat);
+    el('rect', { x: b.x - pad * 3, y: b.y - pad * 3, width: b.w + pad * 6, height: b.h + pad * 6, fill: '#262b38' }, this.svg);
+    el('rect', { x: b.x - pad * 3, y: b.y - pad * 3, width: b.w + pad * 6, height: b.h + pad * 6, fill: 'url(#hc2)' }, this.svg);
+    el('rect', { x: b.x - pad + 2, y: b.y - pad + 2, width: b.w + pad * 2 - 4, height: b.h + pad * 2 - 4, fill: this.mat.color, rx: 0.5 }, this.svg);
+    this.g = el('g', {}, this.svg);
+    wrap.appendChild(this.svg); left.appendChild(wrap);
+    const sb = document.createElement('div'); sb.className = 'statusbar';
+    sb.innerHTML = '<span class="hint-line" id="prep-hint"></span><span class="spacer"></span>';
+    if (!this.opts.noBack) { const back = document.createElement('button'); back.textContent = '← Volver a diseñar'; back.onclick = () => this.onDone('back'); sb.appendChild(back); }
+    const next = document.createElement('button'); next.className = 'primary'; next.textContent = this.opts.nextLabel || 'Llevar a la plancha →'; next.onclick = () => this.onDone('next');
+    sb.appendChild(next);
+    left.appendChild(sb);
+    lay.appendChild(left);
+
+    const panel = document.createElement('div'); panel.className = 'prep-panel';
+    panel.innerHTML = `
+      <div class="side-box"><h4>Objetos del archivo</h4><div class="objlist" id="objlist"></div></div>
+      <div class="side-box"><h4 id="sel-title">Nada seleccionado</h4><div class="props" id="props"></div>
+        <div class="layerbtns" id="layerbtns">
+          <button data-l="cut" class="cut">■ Corte</button><button data-l="line" class="line">■ Grabado línea</button>
+          <button data-l="fill" class="fill">■ Grabado relleno</button><button data-l="none">Sin procesar</button>
+        </div>
+        <div class="layerbtns" id="fixbtns">
+          <button data-f="close">Cerrar trayecto</button><button data-f="convert">Objeto a trayecto</button>
+          <button data-f="bridges">Añadir puentes</button><button data-f="delete">Eliminar objeto</button>
+        </div></div>
+      <div class="side-box"><h4>Orden de las capas en la máquina</h4><div class="muted">La láser hace las capas de arriba abajo.</div><div class="objlist" id="orderlist"></div></div>
+      <div class="side-box"><h4><span style="color:#ff7b84">■</span> Capa de corte · ${this.mat.name}</h4>
+        <div class="slider"><span>Potencia</span><input type="range" id="s-cpower" min="10" max="100" step="5"><output id="o-cpower"></output></div>
+        <div class="slider"><span>Velocidad</span><input type="range" id="s-cspeed" min="1" max="60" step="1"><output id="o-cspeed"></output></div>
+        <div class="slider"><span>Pasadas</span><input type="range" id="s-cpasses" min="1" max="3" step="1"><output id="o-cpasses"></output></div>
+        <button id="btn-test">Prueba de corte (gasta un trocito de plancha)</button></div>
+      <div class="side-box"><h4><span style="color:#6aa8ff">■</span> Capas de grabado</h4>
+        <div class="slider"><span>Potencia</span><input type="range" id="s-epower" min="5" max="100" step="5"><output id="o-epower"></output></div>
+        <div class="slider"><span>Velocidad</span><input type="range" id="s-espeed" min="5" max="200" step="5"><output id="o-espeed"></output></div>
+        <button id="btn-etest">Prueba de grabado</button>
+        <div class="muted">${this.mat.tip}</div>
+        <div class="testres" id="testres">Sin pruebas todavía.</div></div>`;
+    lay.appendChild(panel);
+    this.host.appendChild(lay);
+    this.panel = panel;
+
+    panel.querySelectorAll('[data-l]').forEach((bt) => bt.onclick = () => this.setLayer(bt.dataset.l));
+    panel.querySelectorAll('[data-f]').forEach((bt) => bt.onclick = () => this.fix(bt.dataset.f));
+    const st = this.state.settings;
+    const bind2 = (id, obj, key, fmt) => {
+      const i = panel.querySelector('#s-' + id), o = panel.querySelector('#o-' + id);
+      i.value = obj[key]; o.textContent = fmt(obj[key]);
+      i.oninput = () => { obj[key] = +i.value; o.textContent = fmt(obj[key]); };
+    };
+    bind2('cpower', st.cut, 'power', (v) => v + ' %');
+    bind2('cspeed', st.cut, 'speed', (v) => v + ' mm/s');
+    bind2('cpasses', st.cut, 'passes', (v) => v + (v > 1 ? ' pasadas' : ' pasada'));
+    bind2('epower', st.eng, 'power', (v) => v + ' %');
+    bind2('espeed', st.eng, 'speed', (v) => v + ' mm/s');
+    panel.querySelector('#btn-test').onclick = () => this.test();
+    panel.querySelector('#btn-etest').onclick = () => this.etest();
+    this.renderOrder();
+
+    this.side.innerHTML = `<div class="side-box"><h4>Tu tarea</h4><div class="muted">Decide qué hace la láser con cada objeto: <b style="color:#ff7b84">rojo corta</b>, <b style="color:#6aa8ff">azul marca una línea</b>, <b>negro rellena</b>. Revisa el archivo: la máquina no adivina lo que quería el cliente.</div></div>`;
+
+    this.svg.addEventListener('pointerdown', (e) => this.pick(e));
+  };
+
+  Prep.prototype.destroy = function () {};
+
+  Prep.prototype.pick = function (e) {
+    const hits = document.elementsFromPoint(e.clientX, e.clientY).map((n) => n.dataset && n.dataset.el).filter(Boolean);
+    const uniq = [...new Set(hits)];
+    if (!uniq.length) { this.selId = null; this.render(); return; }
+    const i = uniq.indexOf(this.selId);
+    this.selId = i >= 0 ? uniq[(i + 1) % uniq.length] : uniq[0];
+    Sound.click();
+    this.render();
+  };
+
+  Prep.prototype.cur = function () { return this.state.elements.find((e) => e.id === this.selId && !e.deleted); };
+
+  Prep.prototype.setLayer = function (l) {
+    const e = this.cur(); if (!e) return this.hint('Selecciona primero un objeto.');
+    e.layer = l === 'none' ? null : l; Sound.click(); this.render();
+  };
+
+  Prep.prototype.fix = function (f) {
+    const e = this.cur(); if (!e) return this.hint('Selecciona primero un objeto.');
+    if (f === 'close') { if (e.closed || !e.lines) return this.hint('Este trayecto ya está cerrado.'); e.closed = true; e.closedByTool = true; }
+    if (f === 'convert') { if (e.kind !== 'text') return this.hint('Solo los objetos de texto se pueden convertir a trayecto.'); e.kind = 'path'; e.converted = true; e.closed = true; const ls = makeLetters(e.text, e.box.x, e.box.y, e.box.cell); e.mp = ls.flatMap((l) => l.mp); e.nodes = e.mp.reduce((s, p) => s + p.reduce((t, r) => t + r.length - 1, 0), 0); e.name = 'Trayecto (antes texto)'; }
+    if (f === 'bridges') { if (!e.islands) return this.hint('Este objeto no tiene islas (partes sueltas dentro de otras).'); e.bridges = true; }
+    if (f === 'delete') { e.deleted = true; this.selId = null; }
+    Sound.snap(); this.render();
+  };
+
+  Prep.prototype.renderOrder = function () {
+    const box = this.panel.querySelector('#orderlist'); box.innerHTML = '';
+    const ord = this.state.settings.order;
+    ord.forEach((k, i) => {
+      const row = document.createElement('div'); row.className = 'objrow';
+      const sw = k === 'fill' ? 'fill' : k === 'line' ? 'line' : 'cut';
+      row.innerHTML = `<b>${i + 1}</b><span class="sw ${sw}"></span><span>${ORDER_LABEL[k]}</span><span class="meta"></span>`;
+      const up = document.createElement('button'); up.textContent = '↑'; up.disabled = i === 0; up.title = 'Subir';
+      const dn = document.createElement('button'); dn.textContent = '↓'; dn.disabled = i === ord.length - 1; dn.title = 'Bajar';
+      for (const b of [up, dn]) { b.style.padding = '0 7px'; }
+      up.onclick = (ev) => { ev.stopPropagation(); [ord[i - 1], ord[i]] = [ord[i], ord[i - 1]]; Sound.click(); this.renderOrder(); };
+      dn.onclick = (ev) => { ev.stopPropagation(); [ord[i + 1], ord[i]] = [ord[i], ord[i + 1]]; Sound.click(); this.renderOrder(); };
+      row.querySelector('.meta').append(up, dn);
+      box.appendChild(row);
+    });
+  };
+
+  Prep.prototype.etest = function () {
+    const r = engraveEnergy(this.state.settings.eng, this.mat);
+    this.state.tests++;
+    let msg;
+    if (r.fire) { msg = '🔥 ¡El grabado ha prendido el material!'; Sound.fire(); }
+    else if (r.through) { msg = 'El grabado ha atravesado el material: ¡eso ya es un corte!'; Sound.bad(); }
+    else if (r.faint) { msg = 'Grabado casi invisible: le falta energía.'; Sound.drop(); }
+    else if (r.dark) { msg = 'Grabado muy hondo y quemado, con humo marrón alrededor.'; Sound.drop(); }
+    else { msg = '✔ Grabado nítido y de buen tono.'; Sound.good(); }
+    this.panel.querySelector('#testres').textContent = `Prueba ${this.state.tests} (grabado): ${msg}`;
+  };
+
+  Prep.prototype.test = function () {
+    const r = energy(this.state.settings.cut, this.mat);
+    this.state.tests++;
+    const box = this.panel.querySelector('#testres');
+    let msg;
+    if (r.fire) { msg = '🔥 ¡La prueba ha prendido! Demasiada energía en cada pasada.'; Sound.fire(); }
+    else if (!r.through) { msg = `El cuadradito no se suelta: el láser no ha atravesado (≈${Math.round(Math.min(r.total, 1) * 100)} % del grosor).`; Sound.bad(); }
+    else if (r.char) { msg = 'Se suelta, pero con los bordes negros y carbonizados.'; Sound.drop(); }
+    else { msg = '✔ El cuadradito cae limpio, con el borde dorado.'; Sound.good(); }
+    box.textContent = `Prueba ${this.state.tests} (corte): ${msg}`;
+    this.state.lastTest = msg;
+  };
+
+  Prep.prototype.hint = function (m) { const h = this.host.querySelector('#prep-hint'); h.textContent = m; clearTimeout(this.ht); this.ht = setTimeout(() => { h.textContent = ''; }, 3500); };
+
+  Prep.prototype.render = function () {
+    const g = this.g; g.innerHTML = '';
+    const vis = this.state.elements.filter((e) => !e.deleted);
+    for (const e of vis) {
+      const sel = e.id === this.selId;
+      const stroke = e.layer ? COLOR[e.layer] : '#5b5f6b';
+      const common = { 'data-el': e.id, style: 'cursor:pointer' };
+      if (e.kind === 'text') {
+        const t = el('text', Object.assign({ x: e.box.x, y: e.box.y + e.box.cell * 7, 'font-size': e.box.cell * 8, 'font-family': 'Arial Black, Arial, sans-serif', 'font-weight': 900, fill: e.layer === 'fill' ? '#111' : 'none', stroke: e.layer === 'fill' ? 'none' : stroke, 'stroke-width': 0.3, textLength: BlockFont.textWidth(e.text, e.box.cell), lengthAdjust: 'spacingAndGlyphs' }, common), g);
+        t.textContent = e.text;
+        if (sel) { const bb = { x: e.box.x - 1, y: e.box.y - 1, w: BlockFont.textWidth(e.text, e.box.cell) + 2, h: e.box.cell * 7 + 2 }; el('rect', { x: bb.x, y: bb.y, width: bb.w, height: bb.h, fill: 'none', stroke: '#f4a259', 'stroke-width': 0.4, 'stroke-dasharray': '1 0.6', 'pointer-events': 'none' }, g); }
+        continue;
+      }
+      let d;
+      if (e.lines) d = e.lines.map((l) => G.pathFromLine(e.closed ? l.concat([l[0]]) : l)).join(' ');
+      else d = G.pathFromMP(e.mp);
+      const fill = e.layer === 'fill' && (e.closed || !e.lines) ? '#111' : 'transparent';
+      const attrs = Object.assign({ d, fill, 'fill-rule': 'evenodd', stroke: e.layer === 'fill' ? '#111' : stroke, 'stroke-width': e.layer ? 0.45 : 0.35, 'stroke-dasharray': e.layer ? (e.bridges ? '4 0.8' : 'none') : '1.2 0.8' }, common);
+      el('path', attrs, g);
+      if (sel) el('path', { d, fill: 'none', stroke: '#f4a259', 'stroke-width': 1.4, opacity: 0.45, 'pointer-events': 'none' }, g);
+      // zona de clic más gruesa para trayectos finos
+      el('path', Object.assign({ d, fill: 'none', stroke: 'transparent', 'stroke-width': 2.5 }, common), g);
+    }
+    // lista de objetos
+    const list = this.panel.querySelector('#objlist'); list.innerHTML = '';
+    for (const e of vis) {
+      const row = document.createElement('div'); row.className = 'objrow' + (e.id === this.selId ? ' sel' : '');
+      row.innerHTML = `<span class="sw ${e.layer || ''}"></span><span>${e.name}</span><span class="meta">${this.meta(e)}</span>`;
+      row.onclick = () => { this.selId = e.id; Sound.click(); this.render(); };
+      list.appendChild(row);
+    }
+    const e = this.cur();
+    this.panel.querySelector('#sel-title').textContent = e ? e.name : 'Nada seleccionado';
+    this.panel.querySelector('#props').innerHTML = e ? this.props(e) : '<span class="muted">Haz clic en un objeto de la vista o de la lista.</span>';
+    this.panel.querySelectorAll('[data-l]').forEach((bt) => { bt.disabled = !e; bt.classList.toggle('on', !!e && (e.layer || 'none') === bt.dataset.l); });
+    const fb = this.panel.querySelectorAll('[data-f]');
+    fb.forEach((bt) => { bt.disabled = !e; });
+  };
+
+  Prep.prototype.meta = function (e) {
+    if (e.kind === 'text') return 'texto';
+    return `${e.closed ? 'cerrado' : 'abierto'} · ${e.nodes} nodos`;
+  };
+
+  Prep.prototype.props = function (e) {
+    const rows = [];
+    rows.push(`Tipo: <b>${e.kind === 'text' ? 'Texto (tipografía «Arial Black»)' : 'Trayecto'}</b>`);
+    if (e.kind !== 'text') rows.push(`Estado: <b>${e.closed ? 'cerrado' : 'abierto'}</b> · ${e.nodes} nodos`);
+    if (e.mp && e.kind !== 'text') {
+      const bb = G.bboxMP(e.mp);
+      rows.push(`Tamaño: <b>${bb.w.toFixed(1)} × ${bb.h.toFixed(1)} mm</b>`);
+      const thin = G.thinness(e.mp);
+      if (thin < 3) rows.push(`Grosor aproximado: <b>${thin.toFixed(1).replace('.', ',')} mm</b>`);
+    }
+    if (e.lines) { const L = e.lines.reduce((s, l) => s + G.lineLength(l), 0); rows.push(`Longitud: <b>${L.toFixed(0)} mm</b> en ${e.lines.length} tramos`); }
+    if (e.islands) rows.push(`Islas (partes encerradas dentro de otras): <b>${e.islands}</b>${e.bridges ? ' · con puentes' : ''}`);
+    rows.push(`Capa: <b>${e.layer ? LAYER[e.layer] : 'sin procesar'}</b>`);
+    return rows.join('<br>');
+  };
+
+  // Evalúa el archivo: qué pasará con cada pieza (igual para todas las copias)
+  function evaluatePrep(level, state) {
+    const mat = MATERIALS[level.material];
+    const en = energy(state.settings.cut, mat);
+    const ee = engraveEnergy(state.settings.eng, mat);
+    const defects = [], rules = new Set();
+    const add = (sev, msg, rule) => { defects.push({ sev, msg }); if (rule) rules.add(rule); };
+    const els = state.elements.filter((e) => !e.deleted);
+    rules.add('capas');
+    if (en.fire) add('fatal', `¡El material (${mat.name.toLowerCase()}) ha prendido! Demasiada energía en cada pasada.`, 'energia');
+    else if (!en.through) add('fatal', `El láser no ha atravesado el material (≈${Math.round(en.total * 100)} % del grosor): las piezas no se sueltan.`, 'energia');
+    else if (en.char) add('meh', 'Bordes carbonizados: mucha energía en una sola pasada. Mejor más velocidad y otra pasada.', 'energia');
+    if (state.tests) rules.add('material');
+
+    const outers = els.filter((e) => e.role === 'outer' && !e.dupOf);
+    if (!els.some((e) => e.role === 'outer')) add('fatal', 'Has eliminado el contorno de la pieza: no hay nada que la separe de la plancha.', 'cerrado');
+    for (const o of outers) {
+      if (o.layer !== 'cut') add('fatal', o.layer ? `El contorno está en «${LAYER[o.layer]}»: la pieza no se separa de la plancha.` : 'El contorno no está asignado a ninguna capa: la máquina se lo salta y la pieza no sale.', 'capas');
+    }
+    const dup = els.find((e) => e.dupOf);
+    if (dup && dup.layer === 'cut') add('meh', 'El contorno estaba duplicado: el láser pasó dos veces y quemó el borde.', 'duplicado');
+    else if (level.duplicateContour && !dup) rules.add('duplicado');
+
+    const holes = els.filter((e) => e.role === 'hole');
+    for (const h of holes) if (h.layer !== 'cut') add('fatal', 'Un agujero que el cliente necesita no se ha cortado.', 'capas');
+    if (state.elements.some((e) => e.role === 'hole' && e.deleted)) add('fatal', 'Has eliminado un agujero que el cliente necesitaba.', null);
+
+    let hasInner = holes.some((h) => h.layer === 'cut');
+    for (const x of els.filter((e) => e.role === 'extra')) {
+      const L = x.layer;
+      if (x.kind === 'text') {
+        if (!L) add('meh', `Falta «${x.text}»: el texto no estaba en ninguna capa.`, 'capas');
+        else { add('meh', `«${x.text}» ha salido con otra letra: el ordenador de la láser no tiene esa tipografía. Hay que convertir el texto en trayecto.`, 'texto'); if (L === 'cut') add('fatal', 'Además, las letras se han cortado y se han caído.', 'islas'); }
+        continue;
+      }
+      if (x.converted) rules.add('texto');
+      if (x.kind === 'letters' || x.converted) {
+        if (L === 'cut') {
+          hasInner = true;
+          if (x.islands && !x.bridges) add('fatal', `Las islas de las letras (${x.islands}) se han caído por la rejilla: el nombre no se lee.`, 'islas');
+          else if (x.want.includes('cut')) rules.add('islas');
+          if (!x.want.includes('cut')) add('fatal', 'Las letras se han cortado y se han caído: el cliente las quería grabadas.', 'capas');
+        } else if (!L) add('meh', 'Las letras no estaban en ninguna capa: no aparecen.', 'capas');
+        else if (!x.want.includes(L)) add('meh', `Las letras están en «${LAYER[L]}», pero el cliente las quería ${x.want.includes('cut') ? 'caladas (cortadas)' : 'rellenas'}.`, 'capas');
+        continue;
+      }
+      if (!x.closed && x.lines) {
+        if (L === 'cut') add('fatal', 'Un trayecto abierto se ha cortado: ha hecho una raja en la pieza.', 'cerrado');
+        else if (L === 'fill') add('meh', 'Un trayecto abierto no tiene interior que rellenar: no se ha grabado nada.', 'cerrado');
+        else if (!L) add('meh', 'Faltan las líneas de dibujo: no estaban en ninguna capa.', 'capas');
+        continue;
+      }
+      if (x.closedByTool) {
+        if (L === 'cut') add('fatal', 'Cerraste las líneas y luego las cortaste: se han caído tiras de la pieza.', 'cerrado');
+        else if (L === 'fill') add('meh', 'Cerrar y rellenar las líneas las ha convertido en manchas raras.', 'cerrado');
+        else if (!L) add('meh', 'Faltan las líneas de dibujo.', 'capas');
+        continue;
+      }
+      if (x.badCut === 'island') {
+        if (L === 'cut') { hasInner = true; add('fatal', x.islandMsg || 'Se ha cortado algo que debía ir grabado y se ha caído por la rejilla.', 'islas'); }
+        else if (!L) add('meh', `Falta ${x.label || 'un dibujo'}: no estaba en ninguna capa.`, 'capas');
+        else if (!x.want.includes(L)) add('meh', `${x.label ? x.label[0].toUpperCase() + x.label.slice(1) : 'Un dibujo'} está en «${LAYER[L]}», pero el cliente lo quería en «${LAYER[x.want[0]]}».`, 'capas');
+      } else if (x.badCut === 'thin') {
+        if (L === 'cut') add('meh', 'La rayita (0,4 mm) es más fina que lo que aguanta la madera: se ha quemado y roto.', 'fino');
+        else if (!L) add('meh', 'Falta la rayita de debajo del nombre.', 'capas');
+        else rules.add('fino');
+      }
+    }
+    // grabados presentes y calidad del grabado
+    const engr = els.filter((e) => e.layer === 'fill' || e.layer === 'line');
+    const usesFill = engr.some((e) => e.layer === 'fill'), usesLine = engr.some((e) => e.layer === 'line');
+    if (engr.length && !en.fire) {
+      if (ee.fire) add('fatal', '¡El grabado ha prendido el material!', 'energia');
+      else if (ee.through) add('fatal', 'Los ajustes de grabado tienen tanta energía que han atravesado el material: el grabado se ha convertido en corte.', 'energia');
+      else if (ee.faint) add('meh', 'El grabado casi no se ve: poca potencia o demasiada velocidad.', 'energia');
+      else if (ee.dark) add('meh', 'El grabado ha salido muy hondo y quemado, con manchas de humo.', 'energia');
+      else rules.add('grabado');
+    }
+    // orden de capas
+    const ord = state.settings.order;
+    const pos = (k) => ord.indexOf(k);
+    const cutsInner = hasInner;
+    const lastEng = Math.max(usesFill ? pos('fill') : -1, usesLine ? pos('line') : -1);
+    if (en.through && !en.fire) {
+      if (lastEng > pos('cutOuter')) add('fatal', 'Se cortó el contorno antes de grabar: la pieza suelta se movió y el grabado salió torcido.', 'secuencia');
+      else if (cutsInner && lastEng > pos('cutInner')) add('meh', 'Se cortaron los interiores antes de grabar: la pieza se debilitó y el grabado salió un poco movido.', 'secuencia');
+      else if (engr.length) rules.add('secuencia');
+      if (cutsInner && pos('cutOuter') < pos('cutInner')) add('fatal', 'Se cortó el contorno antes que los interiores: la pieza se movió en la rejilla y los agujeros salieron desplazados.', 'orden');
+      else if (cutsInner) rules.add('orden');
+    }
+    const msgs = defects.map((d) => d.msg).join(' ');
+    return { energy: en, engrave: ee, defects, rules: [...rules], hasInner, skewEngrave: /antes de grabar/.test(msgs), skewInner: /antes que los interiores/.test(msgs) };
+  }
+
+  window.Prep = Prep;
+  window.evaluatePrep = evaluatePrep;
+  window.prepEnergy = energy;
+  window.engraveEnergy = engraveEnergy;
+  window.DEFAULT_SETTINGS = DEFAULT_SETTINGS;
+})();
