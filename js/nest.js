@@ -65,7 +65,7 @@
     this.host.innerHTML = '';
     const tb = document.createElement('div'); tb.className = 'toolbar';
     tb.innerHTML = this.o.auto ? `<b>La láser trabaja: plancha de ${this.mat.name.toLowerCase()}</b>`
-      : `<b>Plancha de ${this.mat.name.toLowerCase()} · ${S.w} × ${S.h} mm</b><span class="hint-line">Arrastra piezas desde la bandeja. <kbd>R</kbd> gira 90° · <kbd>Supr</kbd> devuelve a la bandeja · flechas: mover 1 mm</span>`;
+      : `<b>Plancha de ${this.mat.name.toLowerCase()} · ${S.w} × ${S.h} mm</b><span class="hint-line">Arrastra desde la bandeja · <kbd>R</kbd> gira 90° · flechas: mover 1 mm · <kbd>Supr</kbd> devolver · halo amarillo = 1 mm de cada pieza: los halos no se pueden pisar</span>`;
     this.host.appendChild(tb);
     const wrap = document.createElement('div'); wrap.className = 'canvas-wrap';
     const trayW = this.o.auto ? 0 : 84;
@@ -85,6 +85,7 @@
     for (let x = 0; x <= S.w; x += 50) el('text', { x, y: -2, 'font-size': 3.5, fill: '#8a93a6', 'text-anchor': 'middle' }, this.svg).textContent = x;
     this.gUsed = el('g', {}, this.svg);
     this.gPieces = el('g', {}, this.svg);
+    this.gHint = el('g', {}, this.svg);
     this.gFx = el('g', {}, this.svg);
     this.trays = [];
     if (!this.o.auto) {
@@ -108,6 +109,7 @@
     if (this.o.backLabel) { const back = document.createElement('button'); back.textContent = this.o.backLabel; back.onclick = () => { this.destroy(); this.onDone({ back: true }); }; sb.appendChild(back); }
     this.btnCut = document.createElement('button'); this.btnCut.className = 'primary'; this.btnCut.textContent = '▶ ¡CORTAR!';
     this.btnCut.onclick = () => this.cut();
+    if (!this.o.auto) { const hb = document.createElement('button'); hb.textContent = '💡 Pista'; hb.title = 'Enseña una colocación sencilla durante unos segundos'; hb.onclick = () => this.showHint(); sb.appendChild(hb); }
     if (!this.o.auto) sb.appendChild(this.btnCut);
     this.btnFast = document.createElement('button'); this.btnFast.style.display = 'none';
     this.btnFast.onclick = () => { this.speed = this.speed === 1 ? 4 : 1; this.btnFast.textContent = this.speed === 1 ? '⏩ Más rápido' : '▶ Velocidad normal'; };
@@ -122,7 +124,7 @@
     this.keyHandler = (e) => this.key(e);
     window.addEventListener('keydown', this.keyHandler);
   };
-  Nest.prototype.destroy = function () { window.removeEventListener('keydown', this.keyHandler); cancelAnimationFrame(this.raf); clearTimeout(this.doneT); Sound.buzzStop(); this.dead = true; };
+  Nest.prototype.destroy = function () { window.removeEventListener('keydown', this.keyHandler); cancelAnimationFrame(this.raf); clearTimeout(this.doneT); clearTimeout(this.hintT); Sound.buzzStop(); this.dead = true; };
 
   Nest.prototype.pt = function (e) {
     const p = this.svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
@@ -174,66 +176,194 @@
   };
   Nest.prototype.hint = function (m) { const h = this.host.querySelector('#nest-hint'); h.textContent = m; clearTimeout(this.ht); this.ht = setTimeout(() => { h.textContent = ''; }, 3500); };
 
-  Nest.prototype.blocking = function () {
-    const S = this.sheet, bad = new Set();
-    const mps = this.state.copies.map((c) => this.pieceMP(c));
-    this.state.copies.forEach((c, i) => {
+  // ---------- Comprobaciones en vivo ----------
+  // bad: piezas que impiden cortar (solapadas, fuera, sobre lo usado)
+  // warn: piezas que se cortarán mal (demasiado juntas o pegadas al borde)
+  Nest.prototype.analyze = function () {
+    const S = this.sheet, cs = this.state.copies;
+    const mps = cs.map((c) => this.pieceMP(c));
+    const bad = new Set(), warn = {}, pairs = [], edges = [];
+    const w = (id, m) => { (warn[id] = warn[id] || []).includes(m) || warn[id].push(m); };
+    cs.forEach((c, i) => {
       const s = this.size(c);
       if (c.x < 0 || c.y < 0 || c.x + s.w > S.w || c.y + s.h > S.h) bad.add(c.id);
-      if (this.state.used.length && G.overlapArea(mps[i], this.state.used) > 0.05) bad.add(c.id);
-      for (let j = 0; j < i; j++) if (G.overlapArea(mps[i], mps[j]) > 0.05) { bad.add(c.id); bad.add(this.state.copies[j].id); }
+      else {
+        const edge = Math.min(c.x, c.y, S.w - c.x - s.w, S.h - c.y - s.h);
+        if (edge < MIN_EDGE) { w(c.id, 'Pegada al borde de la plancha: el borde suele estar dañado y la pieza ha salido mordida.'); edges.push(c.id); }
+      }
+      if (this.state.used.length) {
+        if (G.overlapArea(mps[i], this.state.used) > 0.05) bad.add(c.id);
+        else { const k = G.closestOuter(mps[i], this.state.used); if (k.d < MIN_GAP) { w(c.id, 'Demasiado cerca de la zona ya cortada: el borde se ha quemado y roto.'); pairs.push(k); } }
+      }
+      for (let j = 0; j < i; j++) {
+        if (G.overlapArea(mps[i], mps[j]) > 0.05) { bad.add(c.id); bad.add(cs[j].id); continue; }
+        const k = G.closestOuter(mps[i], mps[j]);
+        if (k.d < MIN_GAP) { w(c.id, 'Demasiado pegada a otra pieza: el calor ha quemado y unido los bordes.'); w(cs[j].id, 'Demasiado pegada a otra pieza: el calor ha quemado y unido los bordes.'); pairs.push(k); }
+      }
     });
-    return bad;
+    return { bad, warn, pairs, edges, mps };
   };
+  Nest.prototype.blocking = function () { return this.analyze().bad; };
+  Nest.prototype.copyDefects = function () { const a = this.analyze(), out = {}; for (const c of this.state.copies) out[c.id] = a.warn[c.id] || []; return out; };
 
+  // ---------- Retal libre: el rectángulo vacío más grande que queda ----------
+  // Se dibuja la plancha a 1 px/mm con lo usado y las piezas engordadas 2 mm (lo que quema el láser)
+  Nest.prototype.occupancy = function (pad, extraMPs = [], border = 0) {
+    const S = this.sheet, W = Math.ceil(S.w), H = Math.ceil(S.h);
+    const cv = this._cv || (this._cv = document.createElement('canvas'));
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#000'; ctx.strokeStyle = '#000'; ctx.lineWidth = pad * 2; ctx.lineJoin = 'round';
+    const draw = (mp) => { const p = new Path2D(G.pathFromMP(mp)); ctx.fill(p, 'evenodd'); if (pad) ctx.stroke(p); };
+    if (this.state.used.length) draw(this.state.used);
+    for (const m of extraMPs) draw(m);
+    if (border) { ctx.fillRect(0, 0, W, border); ctx.fillRect(0, H - border, W, border); ctx.fillRect(0, 0, border, H); ctx.fillRect(W - border, 0, border, H); }
+    const d = ctx.getImageData(0, 0, W, H).data, occ = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) occ[i] = d[i * 4] < 128 ? 1 : 0;
+    return { occ, W, H };
+  };
+  function maxRect(occ, W, H) {
+    const h = new Int32Array(W); let best = { a: 0, x: 0, y: 0, w: 0, h: 0 };
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) h[x] = occ[y * W + x] ? 0 : h[x] + 1;
+      const st = [];
+      for (let x = 0; x <= W; x++) {
+        const cur = x < W ? h[x] : 0; let start = x;
+        while (st.length && st[st.length - 1][1] >= cur) {
+          const [sx, sh] = st.pop(), a = sh * (x - sx);
+          if (a > best.a) best = { a, x: sx, y: y - sh + 1, w: x - sx, h: sh };
+          start = sx;
+        }
+        st.push([start, cur]);
+      }
+    }
+    return best;
+  }
+  Nest.prototype.leftover = function () {
+    const { occ, W, H } = this.occupancy(MIN_GAP, this.state.copies.map((c) => this.pieceMP(c)));
+    return maxRect(occ, W, H);
+  };
+  // Aprovechamiento = área de las piezas ÷ plancha gastada (todo lo libre que NO queda en el retal)
   Nest.prototype.utilization = function () {
     if (!this.state.copies.length) return 0;
-    const mps = this.state.copies.map((c) => this.pieceMP(c));
-    const b = G.bboxPts(mps.flatMap((m) => m.flatMap((p) => p[0])));
-    const area = mps.reduce((s, m) => s + G.areaMP(m), 0);
-    const boxMP = [[[[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h], [b.x, b.y]]]];
-    const usedIn = this.state.used.length ? G.areaMP(G.intersection(boxMP, this.state.used)) : 0;
-    return area / Math.max(1, b.w * b.h - usedIn);
+    const S = this.sheet;
+    const pieces = this.state.copies.reduce((s, c) => s + G.areaMP(this.pieceMP(c)), 0);
+    const usedA = this.state.used.length ? G.areaMP(this.state.used) : 0;
+    const left = this.leftover(); this.lastLeft = left;
+    return Math.min(1, pieces / Math.max(1, S.w * S.h - usedA - left.a));
+  };
+
+  // ---------- Colocación automática (para la pista y para calibrar) ----------
+  Nest.prototype.greedy = function (colFirst) {
+    const S = this.sheet, saved = this.state.copies;
+    const order = [];
+    this.types.forEach((t, ti) => { for (let i = 0; i < t.count; i++) order.push(ti); });
+    order.sort((a, b) => G.areaMP(this.types[b].base) - G.areaMP(this.types[a].base));
+    const placed = [];
+    const masks = {};
+    const maskOf = (ti, rot) => {
+      const k = ti + '_' + rot; if (masks[k]) return masks[k];
+      const c = { t: ti, x: 0, y: 0, rot }, sz = this.size(c), mp = this.pieceMP(c);
+      const cv = document.createElement('canvas'); cv.width = Math.ceil(sz.w) + 1; cv.height = Math.ceil(sz.h) + 1;
+      const ctx = cv.getContext('2d'); ctx.fill(new Path2D(G.pathFromMP(mp)), 'evenodd');
+      const dd = ctx.getImageData(0, 0, cv.width, cv.height).data, cells = [], edge = [];
+      for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) if (dd[(y * cv.width + x) * 4 + 3] > 20) cells.push([x, y]);
+      const set = new Set(cells.map(([x, y]) => x + ',' + y));
+      for (const [x, y] of cells) if (!set.has(x + 1 + ',' + y) || !set.has(x - 1 + ',' + y) || !set.has(x + ',' + (y + 1)) || !set.has(x + ',' + (y - 1))) edge.push([x, y]);
+      return (masks[k] = { cells, edge, w: Math.ceil(sz.w), h: Math.ceil(sz.h) });
+    };
+    for (const ti of order) {
+      const { occ, W, H } = this.occupancy(MIN_GAP + 0.9, placed.map((c) => this.pieceMP(c)), MIN_EDGE + 1);
+      const fits = (m, x, y) => { for (const [a, b] of m.edge) if (occ[(y + b) * W + x + a]) return false; for (const [a, b] of m.cells) if (occ[(y + b) * W + x + a]) return false; return true; };
+      // para cada giro, el primer hueco; luego se elige el que deja el retal libre más grande
+      const cands = [];
+      for (const rot of [0, 90, 180, 270]) {
+        const m = maskOf(ti, rot);
+        outer: for (let u = 0; u < (colFirst ? W : H); u++) for (let v = 0; v < (colFirst ? H : W); v++) {
+          const x = colFirst ? u : v, y = colFirst ? v : u;
+          if (x + m.w >= W || y + m.h >= H) continue;
+          if (fits(m, x, y)) { cands.push({ score: u * 10000 + v, x, y, rot }); break outer; }
+        }
+      }
+      if (!cands.length) { this.state.copies = saved; return null; }
+      for (const c of cands) {
+        const o = this.occupancy(MIN_GAP, placed.concat([{ t: ti, x: c.x, y: c.y, rot: c.rot }]).map((k) => this.pieceMP(k)));
+        c.left = maxRect(o.occ, o.W, o.H).a;
+      }
+      cands.sort((a, b) => (b.left - a.left) || (a.score - b.score));
+      const best = cands[0];
+      placed.push({ id: G.uid(), t: ti, x: best.x, y: best.y, rot: best.rot });
+    }
+    this.state.copies = saved;
+    return placed;
+  };
+  Nest.prototype.bestGreedy = function () {
+    const saved = this.state.copies; let best = null;
+    for (const cf of [false, true]) {
+      const pl = this.greedy(cf); if (!pl) continue;
+      this.state.copies = pl; const u = this.utilization(), ok = !Object.values(this.copyDefects()).some((d) => d.length) && !this.blocking().size;
+      if (ok && (!best || u > best.u)) best = { u, pl };
+    }
+    this.state.copies = saved;
+    return best;
+  };
+  Nest.prototype.showHint = function () {
+    if (this.cutting) return;
+    const b = this.bestGreedy();
+    if (!b) return this.hint('No encuentro una colocación sencilla: prueba a girar las piezas grandes.');
+    this.usedHint = true;
+    this.gHint.innerHTML = '';
+    for (const c of b.pl) el('path', { d: G.pathFromMP(this.pieceMP(c)), fill: 'rgba(120,200,255,0.18)', stroke: '#7cc4ff', 'stroke-width': 0.5, 'stroke-dasharray': '2 1', 'pointer-events': 'none' }, this.gHint);
+    this.hint(`Pista: así se consigue un ${Math.round(b.u * 100)} %. Las fantasmas azules desaparecen en 6 s. (Con pista, máximo ★★)`);
+    clearTimeout(this.hintT); this.hintT = setTimeout(() => { this.gHint.innerHTML = ''; }, 6000);
   };
 
   Nest.prototype.render = function (light) {
     const g = this.gPieces; g.innerHTML = '';
     this.gUsed.innerHTML = '';
+    const S = this.sheet, live = !this.o.auto;
     if (this.state.used.length) {
+      if (live) el('path', { d: G.pathFromMP(this.state.used), fill: 'none', stroke: 'rgba(255,209,102,0.35)', 'stroke-width': MIN_GAP * 2, 'stroke-linejoin': 'round' }, this.gUsed);
       el('path', { d: G.pathFromMP(this.state.used), fill: '#2a2f3d', stroke: this.mat.edge, 'stroke-width': 0.6 }, this.gUsed);
       el('path', { d: G.pathFromMP(this.state.used), fill: 'url(#hc3)' }, this.gUsed);
     }
-    const bad = this.blocking();
+    if (live) el('rect', { x: MIN_EDGE, y: MIN_EDGE, width: S.w - 2 * MIN_EDGE, height: S.h - 2 * MIN_EDGE, fill: 'none', stroke: 'rgba(80,50,20,0.55)', 'stroke-width': 0.4, 'stroke-dasharray': '2 1.5' }, this.gUsed);
+    const an = this.analyze();
+    this.lastAn = an;
+    // retal libre (verde)
+    if (live && !light && this.state.copies.length) {
+      const L = this.leftover(); this.lastLeft = L;
+      if (L.a > 0) {
+        el('rect', { x: L.x + 0.3, y: L.y + 0.3, width: L.w - 0.6, height: L.h - 0.6, fill: 'rgba(67,170,139,0.14)', stroke: '#2f9e6e', 'stroke-width': 0.6, 'stroke-dasharray': '3 1.5', 'pointer-events': 'none' }, g);
+        el('text', { x: L.x + L.w / 2, y: L.y + L.h / 2, 'font-size': Math.min(7, L.w / 9, L.h / 3), fill: '#1f6e4c', 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'pointer-events': 'none', 'font-weight': 700 }, g).textContent = `Retal libre ${L.w} × ${L.h} mm`;
+      }
+    }
     for (const c of this.state.copies) {
-      const mp = this.pieceMP(c), sel = c.id === this.selId, isBad = bad.has(c.id);
-      el('path', { d: G.pathFromMP(mp), fill: isBad ? 'rgba(230,57,70,0.45)' : 'rgba(255,255,255,0.25)', stroke: isBad ? '#e63946' : sel ? '#f4a259' : '#e63946', 'stroke-width': sel ? 0.8 : 0.45, 'fill-rule': 'evenodd', 'data-copy': c.id, style: this.o.auto ? '' : 'cursor:move' }, g);
+      const mp = an.mps[this.state.copies.indexOf(c)], sel = c.id === this.selId, isBad = an.bad.has(c.id), isWarn = !!an.warn[c.id];
+      const d = G.pathFromMP(mp);
+      if (live) el('path', { d, fill: 'none', stroke: isWarn || isBad ? 'rgba(230,57,70,0.55)' : 'rgba(224,176,64,0.7)', 'stroke-width': MIN_GAP, 'stroke-linejoin': 'round', 'pointer-events': 'none' }, g);
+      el('path', { d, fill: isBad ? 'rgba(230,57,70,0.45)' : isWarn ? 'rgba(244,162,89,0.55)' : 'rgba(255,255,255,0.35)', stroke: isBad ? '#e63946' : sel ? '#f4a259' : isWarn ? '#e76f51' : '#7a4a1e', 'stroke-width': sel ? 0.8 : 0.45, 'fill-rule': 'evenodd', 'data-copy': c.id, style: this.o.auto ? '' : 'cursor:move' }, g);
+    }
+    if (live) for (const k of an.pairs) {
+      el('line', { x1: k.p[0], y1: k.p[1], x2: k.q[0], y2: k.q[1], stroke: '#e63946', 'stroke-width': 0.6, 'pointer-events': 'none' }, g);
+      el('text', { x: (k.p[0] + k.q[0]) / 2, y: (k.p[1] + k.q[1]) / 2 - 1.5, 'font-size': 5, fill: '#b5172a', 'text-anchor': 'middle', 'font-weight': 900, 'pointer-events': 'none', stroke: '#fff', 'stroke-width': 0.6, 'paint-order': 'stroke' }, g).textContent = `${k.d.toFixed(1).replace('.', ',')} mm`;
     }
     this.trays.forEach((tr, ti) => {
       const left = this.types[ti].count - this.placed(ti);
       tr.cnt.textContent = left ? `Quedan ${left}` : '✔';
       tr.g.style.opacity = left ? 1 : 0.3;
     });
+    const nWarn = Object.keys(an.warn).length;
     if (!light) {
       const u = this.utilization();
-      this.host.querySelector('#nest-stats').innerHTML = `Colocadas <b>${this.state.copies.length}/${this.total}</b> · Aprovechamiento de la zona ocupada <b>${Math.round(u * 100)} %</b>`;
+      const goal = this.o.goal ? ` <span class="muted">(★ ${Math.round(this.o.goal[0] * 100)} % · ★ ${Math.round(this.o.goal[1] * 100)} %)</span>` : '';
+      const sep = !this.state.copies.length ? '' : an.bad.size ? ' · <b style="color:#ff7b84">✖ piezas encima de otras o fuera</b>' : nWarn ? ` · <b style="color:#f4a259">⚠ ${nWarn} pieza${nWarn > 1 ? 's' : ''} sin separación suficiente</b>` : ' · <b style="color:#7ddba3">✔ separación correcta</b>';
+      this.host.querySelector('#nest-stats').innerHTML = `Colocadas <b>${this.state.copies.length}/${this.total}</b> · Aprovechamiento <b>${Math.round(u * 100)} %</b>${goal}${sep}`;
       const left = this.total - this.state.copies.length;
-      this.btnCut.disabled = left > 0 || bad.size > 0;
-      this.btnCut.title = left > 0 ? 'Coloca todas las piezas' : bad.size ? 'Hay piezas solapadas, fuera de la plancha o sobre la zona usada' : '';
+      this.btnCut.disabled = left > 0 || an.bad.size > 0;
+      this.btnCut.title = left > 0 ? 'Coloca todas las piezas' : an.bad.size ? 'Hay piezas solapadas, fuera de la plancha o sobre la zona usada' : '';
     }
-  };
-
-  Nest.prototype.copyDefects = function () {
-    const S = this.sheet, out = {};
-    const mps = this.state.copies.map((c) => this.pieceMP(c));
-    this.state.copies.forEach((c, i) => {
-      const s = this.size(c), d = [];
-      const edge = Math.min(c.x, c.y, S.w - c.x - s.w, S.h - c.y - s.h);
-      if (edge < MIN_EDGE) d.push('Pegada al borde de la plancha: el borde suele estar dañado y la pieza ha salido mordida.');
-      if (this.state.used.length && G.outerDist(mps[i], this.state.used) < MIN_GAP) d.push('Demasiado cerca de la zona ya cortada: el borde se ha quemado y roto.');
-      for (let j = 0; j < mps.length; j++) if (j !== i && G.outerDist(mps[i], mps[j]) < MIN_GAP) { d.push('Demasiado pegada a otra pieza: el calor ha quemado y unido los bordes.'); break; }
-      out[c.id] = d;
-    });
-    return out;
   };
 
   // Velocidades de la simulación (mm de recorrido por segundo de animación)
@@ -277,7 +407,7 @@
           let pl = r.map(([x, y]) => f(x, y));
           if (shift) pl = pl.map(([x, y]) => [x + 2.5, y + 1.8]);
           const len = G.lineLength(pl);
-          jobs.push({ order: o, copy: c.id, line: pl, layer: e.layer, dup: !!e.dupOf, g: gp, len, t: (len / (isC ? SIM.cut : SIM.line)) * 1000 * (isC ? s.cut.passes || 1 : 1),
+          jobs.push({ order: o, copy: c.id, line: pl, layer: e.layer, dup: !!e.dupOf, g: gp, len, t: (len / (isC ? SIM.cut : SIM.line)) * 1000 * (isC && s.cut ? s.cut.passes || 1 : 1),
             fall: fall && through ? pl : null, outer: isC && e.role === 'outer' && !e.dupOf });
         }
       }
@@ -422,7 +552,7 @@
     if (good === this.state.copies.length && !ev.defects.length) Sound.good(); else if (good) Sound.drop(); else Sound.bad();
     const nestDefects = [...new Set(Object.values(per).flat())];
     const util = this.utilization();
-    this.doneT = setTimeout(() => { if (!this.dead) this.onDone({ ev, good, total: this.state.copies.length, nestDefects, util }); }, 1800);
+    this.doneT = setTimeout(() => { if (!this.dead) this.onDone({ ev, good, total: this.state.copies.length, nestDefects, util, usedHint: !!this.usedHint, leftover: this.lastLeft }); }, 1800);
   };
 
   window.Nest = Nest;

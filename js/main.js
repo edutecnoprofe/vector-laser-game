@@ -59,7 +59,7 @@
   function board() {
     show('screen-board');
     const all = Object.keys(MODES).reduce((a, m) => a + MODES[m].list().length * 3, 0);
-    const total = Object.values(S.stars).reduce((a, b) => a + b, 0);
+    const total = Object.keys(MODES).reduce((a, m) => a + modeStars(m), 0);
     $('star-total').innerHTML = `★ ${total} / ${all}`;
     const box = $('orders'); box.innerHTML = '';
     if (!openMode) {
@@ -157,9 +157,14 @@
         current.attempts++;
         const types = item.pieces.map((pc) => ({ mp: pc.shape(), count: pc.count }));
         const good = { energy: { through: true, char: false, fire: false }, engrave: null, defects: [], rules: [] };
-        current.view = new Nest({ level: item, state: current.nest, host: stage, side, material: item.material, sheet: item.sheet, types, ev: good,
+        current.view = new Nest({ level: item, state: current.nest, host: stage, side, material: item.material, sheet: item.sheet, types, ev: good, goal: item.use,
           settings: { order: ['fill', 'line', 'cutInner', 'cutOuter'] },
-          task: `<div class="side-box"><h4>Tu tarea</h4><div class="muted">Coloca todas las piezas. Lo oscuro ya se usó en otros trabajos. ★ si todas salen bien, ★ con un ${Math.round(item.use[0] * 100)} % de aprovechamiento y ★ con un ${Math.round(item.use[1] * 100)} %.</div></div>`,
+          task: `<div class="side-box"><h4>Tu tarea</h4><div class="muted">${item.intro}</div>
+            <ol class="goal-list"><li>Coloca <b>todas</b> las piezas dentro de la línea discontinua (3 mm del borde) y fuera de lo oscuro.</li>
+            <li>Los <b style="color:#e0b040">halos amarillos</b> no se pueden pisar: así quedan 2 mm entre piezas. Si sale una raya roja con «1,2 mm», sepáralas.</li>
+            <li>Deja el <b style="color:#43aa8b">retal libre verde</b> lo más grande posible: júntalas hacia un lado.</li></ol>
+            <div class="muted">★ todas bien · ★ ${Math.round(item.use[0] * 100)} % · ★ ${Math.round(item.use[1] * 100)} % de aprovechamiento</div></div>
+            <div class="side-box"><h4>¿Cómo se calcula?</h4><div class="muted">Aprovechamiento = área de las piezas ÷ plancha gastada. La plancha gastada es todo lo libre que <b>no</b> queda dentro del retal verde, porque esos trocitos sueltos acaban en la basura.</div></div>`,
           onDone: (res) => nestResult(res) });
       } else {
         current.view = new Nest({ level: item, state: current.nest, host: stage, side, material: item.material, sheet: item.sheet,
@@ -184,6 +189,12 @@
     const x0 = tray ? vb.x + vb.width - 84 : vb.x, x1 = tray ? vb.x + vb.width : vb.x + vb.width - 84;
     return { left: m.a * x0 + m.e, top: m.d * vb.y + m.f, width: m.a * (x1 - x0), height: m.d * vb.height };
   }
+
+  // Ejemplos dibujados para el tutorial de encaje
+  const exBox = (title, ok, inner) => `<figure class="ex"><svg viewBox="0 0 100 62">${inner}</svg><figcaption class="${ok ? 'ok' : 'ko'}">${ok ? '✔' : '✖'} ${title}</figcaption></figure>`;
+  const halo = (x, y, w, h, bad) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${bad ? '#f4a259' : '#fff8e6'}" stroke="${bad ? 'rgba(230,57,70,.55)' : 'rgba(224,176,64,.7)'}" stroke-width="4"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${bad ? '#f4a259' : '#fff8e6'}" stroke="#7a4a1e" stroke-width=".6"/>`;
+  const EX_GAP = `<div class="ex-row">${exBox('Halos pisados', false, `<rect width="100" height="62" fill="#d8b27a"/>${halo(12, 14, 34, 34, true)}${halo(48, 14, 34, 34, true)}<line x1="46" y1="31" x2="48" y2="31" stroke="#e63946" stroke-width="1.2"/><text x="47" y="10" font-size="7" text-anchor="middle" fill="#b5172a" font-weight="900">0,8 mm</text>`)}${exBox('Halos tocándose', true, `<rect width="100" height="62" fill="#d8b27a"/>${halo(10, 14, 34, 34)}${halo(48, 14, 34, 34)}<text x="46" y="10" font-size="7" text-anchor="middle" fill="#2f7d55" font-weight="900">2 mm</text>`)}</div>`;
+  const EX_LEFT = `<div class="ex-row">${exBox('Piezas repartidas', false, `<rect width="100" height="62" fill="#d8b27a"/>${halo(8, 8, 18, 12)}${halo(60, 10, 18, 12)}${halo(30, 36, 18, 12)}${halo(74, 42, 18, 12)}<rect x="30" y="2" width="27" height="30" fill="rgba(67,170,139,.25)" stroke="#2f9e6e" stroke-dasharray="3 1.5"/>`)}${exBox('Juntas en una esquina', true, `<rect width="100" height="62" fill="#d8b27a"/>${halo(4, 4, 18, 12)}${halo(24, 4, 18, 12)}${halo(4, 18, 18, 12)}${halo(24, 18, 18, 12)}<rect x="45" y="2" width="53" height="58" fill="rgba(67,170,139,.25)" stroke="#2f9e6e" stroke-dasharray="3 1.5"/>`)}</div>`;
   const TUTS = {
     design: [
       { title: 'Tu reto', text: 'Aquí tienes el boceto que hay que dibujar y cuántas operaciones deberías necesitar. Abajo hay una pista que puedes desplegar si te atascas.', el: () => q('#phase-side .side-box') },
@@ -209,12 +220,15 @@
       { title: 'A la láser', text: 'Cuando lo tengas, envía el archivo y mira qué hace la máquina con cada capa y en qué orden. Si algo sale mal, el resultado te dirá qué tocar.', el: () => q('#stage .statusbar .primary') },
     ],
     nest: [
-      { title: 'La plancha', text: 'Es un trozo de material que ya se ha usado: la zona <b>oscura</b> ya está cortada y no puedes poner piezas encima.', rect: () => svgZone(false) },
-      { title: 'La bandeja', text: 'Arrastra cada pieza desde aquí hasta la plancha. El número indica cuántas te quedan por colocar.', rect: () => svgZone(true) },
-      { title: 'Mover y girar', text: 'Haz clic en una pieza para seleccionarla.<br><kbd>R</kbd>: la gira 90°.<br>Flechas: la mueven 1 mm.<br><kbd>Supr</kbd>: la devuelve a la bandeja.<br>Una pieza en <b style="color:#ff7b84">rojo</b> está encima de otra o fuera de la plancha.', el: () => q('#stage .toolbar') },
-      { title: 'Separación', text: 'El láser quema un poco alrededor. Deja al menos <b>2 mm</b> entre piezas y <b>3 mm</b> con el borde o con la zona ya cortada.', el: () => q('#stage .canvas-wrap') },
-      { title: 'Aprovechamiento', text: 'Cuanto más juntas estén las piezas, más plancha queda libre para otro trabajo. Gira las piezas y encaja unas en los huecos de otras.', el: () => q('#nest-stats') },
-      { title: '¡A cortar!', text: 'Con todas las piezas colocadas, pulsa aquí y mira cómo trabaja la máquina.', el: () => btnsWith('CORTAR')[0] },
+      { title: 'El objetivo', text: 'Hay que colocar todas las piezas en la plancha cumpliendo dos reglas de seguridad y gastando la menor cantidad de material posible. Ahora verás ejemplos.', el: () => q('#phase-side .side-box') },
+      { title: 'La plancha', text: 'La zona <b>oscura</b> ya está cortada. La <b>línea discontinua</b> marca 3 mm desde el borde: las piezas tienen que quedar dentro.', rect: () => svgZone(false) },
+      { title: 'La bandeja', text: 'Arrastra cada pieza desde aquí hasta la plancha. El número indica cuántas te quedan.', rect: () => svgZone(true) },
+      { title: 'Regla 1: separación de 2 mm', text: 'El láser quema un poco alrededor. Cada pieza lleva un <b>halo amarillo de 1 mm</b>. Los halos pueden <b>tocarse</b>, pero no <b>pisarse</b>.' + EX_GAP, el: () => q('#stage .canvas-wrap') },
+      { title: 'Regla 2: nada de solapes', text: 'Una pieza en <b style="color:#e63946">rojo</b> está encima de otra, fuera de la plancha o sobre lo oscuro. Así no se puede cortar.', el: () => q('#stage .canvas-wrap') },
+      { title: 'Gastar poco: el retal verde', text: 'Cuando colocas piezas aparece un <b style="color:#2f9e6e">rectángulo verde</b>: es el trozo grande que sobra y se puede guardar para otro trabajo. Lo demás que queda suelto acaba en la basura.' + EX_LEFT, el: () => q('#stage .canvas-wrap') },
+      { title: 'Aprovechamiento', text: 'Aprovechamiento = área de las piezas ÷ plancha gastada (todo lo libre que <b>no</b> queda en el retal verde). Para subirlo, <b>junta las piezas hacia un lado</b> y <b>gíralas con R</b> para que encajen. Aquí ves el valor en directo y lo que necesitas para cada estrella.', el: () => q('#nest-stats') },
+      { title: 'Mover y girar', text: 'Haz clic en una pieza para seleccionarla.<br><kbd>R</kbd>: la gira 90°.<br>Flechas: la mueven 1 mm.<br><kbd>Supr</kbd>: la devuelve a la bandeja.', el: () => q('#stage .toolbar') },
+      { title: 'Si te atascas', text: '<b>💡 Pista</b> enseña durante unos segundos una colocación sencilla. Si la usas, la tercera estrella ya no cuenta: tienes que mejorarla tú. Cuando estés listo, pulsa <b>¡CORTAR!</b>', els: () => btnsWith('Pista', 'CORTAR') },
     ],
   };
   function runTutorial(p, force) {
@@ -292,14 +306,15 @@
 
   function nestResult(res) {
     const it = current.item;
-    const s1 = res.good === res.total, s2 = s1 && res.util >= it.use[0], s3 = s1 && res.util >= it.use[1];
+    const s1 = res.good === res.total, s2 = s1 && res.util >= it.use[0], s3 = s1 && res.util >= it.use[1] && !res.usedHint;
     const stars = [s1, s2, s3].filter(Boolean).length;
     const fresh = learn(['separacion', ...(s2 ? ['aprovechar'] : [])]);
     award(it.id, stars);
     modal(`<h2>${it.title}: ${res.good} de ${res.total} piezas buenas</h2><div class="bigstars">${starsHTML(stars)}</div>
       ${row(s1, 'Todas las piezas salen bien', 'Mira abajo qué pieza falló y por qué.')}
       ${row(s2, `Aprovechamiento ${Math.round(res.util * 100)} % (★ desde ${Math.round(it.use[0] * 100)} %)`, s1 ? 'Junta más las piezas (sin bajar de 2 mm) y ocupa un rectángulo lo más pequeño posible.' : 'Primero, que todas las piezas salgan bien.')}
-      ${row(s3, `Encaje experto (★ desde ${Math.round(it.use[1] * 100)} %)`, s1 ? 'Gira piezas con R para encajar unas en los huecos de otras y aprovecha los rincones junto a la zona oscura.' : 'Primero, que todas las piezas salgan bien.')}
+      ${row(s3, `Encaje experto (★ desde ${Math.round(it.use[1] * 100)} %${res.usedHint ? ', sin usar la pista' : ''})`, !s1 ? 'Primero, que todas las piezas salgan bien.' : res.usedHint && res.util >= it.use[1] ? 'Lo has conseguido, pero con la 💡 Pista. Repite sin ella.' : 'Gira piezas con R para encajar unas en los huecos de otras, pega las filas a 2 mm (halos tocándose) y aprovecha los rincones junto a la zona oscura.')}
+      ${res.leftover ? `<div class="muted">Retal libre que queda: ${res.leftover.w} × ${res.leftover.h} mm</div>` : ''}
       <h3>Qué ha pasado</h3>${defectList(res.ev, res.nestDefects)}${rulesHTML(fresh)}`,
       [['Recolocar', '', () => { closeModal(); current.nest = { copies: current.nest.copies.map((c) => Object.assign({}, c)), used: current.nest.used }; phase('nest'); }],
        ['Empezar de cero', '', () => { closeModal(); current.nest = {}; phase('nest'); }], nextButton()]);

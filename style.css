@@ -169,3 +169,12 @@ details summary { margin-top: 6px; }
 .tut-count { float: right; font-size: .8rem; color: #888; }
 .help-btn { font-size: .85rem; padding: 4px 10px; }
 .tut-bubble .buttons button { padding: 6px 10px; white-space: nowrap; font-size: .85rem; }
+
+.goal-list { margin: 8px 0; padding-left: 18px; font-size: .88rem; color: #cfd5e3; line-height: 1.35; }
+.goal-list li { margin-bottom: 4px; }
+
+.ex-row { display: flex; gap: 8px; margin-top: 8px; }
+.ex { margin: 0; flex: 1; text-align: center; }
+.ex svg { width: 100%; border-radius: 4px; display: block; }
+.ex figcaption { font-size: .8rem; font-weight: 700; margin-top: 2px; }
+.ex figcaption.ok { color: #2f7d55; } .ex figcaption.ko { color: #c0392b; }

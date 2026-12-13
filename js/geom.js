@@ -187,6 +187,23 @@
     for (const p of r2) for (let i = 0; i < r1.length - 1; i++) m = Math.min(m, segDist(p, r1[i], r1[i + 1]));
     return m;
   };
+  // Par de puntos más cercanos entre los contornos exteriores de dos formas
+  G.closestOuter = (mpA, mpB) => {
+    let best = { d: Infinity, p: null, q: null };
+    const near = (p, a, b) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+      let t = l ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l : 0; t = Math.max(0, Math.min(1, t));
+      return [a[0] + t * dx, a[1] + t * dy];
+    };
+    const test = (r1, r2, swap) => {
+      for (const p of r1) for (let i = 0; i < r2.length - 1; i++) {
+        const q = near(p, r2[i], r2[i + 1]), d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+        if (d < best.d) best = swap ? { d, p: q, q: p } : { d, p, q };
+      }
+    };
+    for (const pa of mpA) for (const pb of mpB) { test(pa[0], pb[0], false); test(pb[0], pa[0], true); }
+    return best;
+  };
   G.outerDist = (mpA, mpB) => {
     let m = Infinity;
     for (const pa of mpA) for (const pb of mpB) m = Math.min(m, G.ringDist(pa[0], pb[0]));
