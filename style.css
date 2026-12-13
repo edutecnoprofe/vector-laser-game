@@ -102,13 +102,16 @@ kbd { background: #151922; border: 1px solid var(--line); border-radius: 4px; pa
 .objrow { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; background: #151922; cursor: pointer; font-size: .85rem; border: 1px solid transparent; }
 .objrow.sel { border-color: var(--accent); }
 .objrow .sw { width: 14px; height: 14px; border-radius: 3px; border: 2px dashed #777; flex: none; }
-.objrow .sw.cut { border: 2px solid var(--cut); }
+.objrow .sw.cutOut { border: 2px solid #e63946; }
+.objrow .sw.cutIn { border: 2px solid #d63bd6; }
 .objrow .sw.line { border: 2px solid var(--score); }
 .objrow .sw.fill { background: #111; border: 2px solid #111; }
 .objrow .meta { margin-left: auto; color: var(--muted); font-size: .75rem; }
 .layerbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .layerbtns button { font-size: .82rem; padding: 6px; }
-.layerbtns button.cut { border-color: var(--cut); }
+.layerbtns button.cutOut { border-color: #e63946; }
+.layerbtns button.cutIn { border-color: #d63bd6; }
+.layerbtns button[data-l="none"] { grid-column: span 2; }
 .layerbtns button.line { border-color: var(--score); }
 .layerbtns button.fill { border-color: #999; }
 .layerbtns button.on { background: #4a5578; }

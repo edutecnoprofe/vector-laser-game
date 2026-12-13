@@ -2,8 +2,9 @@
 (function () {
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
-  const LAYER = { cut: 'Corte', line: 'Grabado de línea', fill: 'Grabado de relleno' };
-  const COLOR = { cut: '#e63946', line: '#1d70d6', fill: '#111' };
+  const LAYER = { cutOut: 'Corte exterior', cutIn: 'Corte interior', line: 'Grabado de línea', fill: 'Grabado de relleno' };
+  const COLOR = { cutOut: '#e63946', cutIn: '#d63bd6', line: '#1d70d6', fill: '#111' };
+  const isCut = (l) => l === 'cutOut' || l === 'cutIn';
 
   // Construye la lista de objetos del archivo a partir del diseño del alumno y los extras del cliente
   function buildElements(level, designMP) {
@@ -95,15 +96,16 @@
       <div class="side-box"><h4>Objetos del archivo</h4><div class="objlist" id="objlist"></div></div>
       <div class="side-box"><h4 id="sel-title">Nada seleccionado</h4><div class="props" id="props"></div>
         <div class="layerbtns" id="layerbtns">
-          <button data-l="cut" class="cut">■ Corte</button><button data-l="line" class="line">■ Grabado línea</button>
-          <button data-l="fill" class="fill">■ Grabado relleno</button><button data-l="none">Sin procesar</button>
+          <button data-l="cutOut" class="cutOut">■ Corte exterior</button><button data-l="cutIn" class="cutIn">■ Corte interior</button>
+          <button data-l="line" class="line">■ Grabado línea</button><button data-l="fill" class="fill">■ Grabado relleno</button>
+          <button data-l="none">Sin procesar</button>
         </div>
         <div class="layerbtns" id="fixbtns">
           <button data-f="close">Cerrar trayecto</button><button data-f="convert">Objeto a trayecto</button>
           <button data-f="bridges">Añadir puentes</button><button data-f="delete">Eliminar objeto</button>
         </div></div>
       <div class="side-box"><h4>Orden de las capas en la máquina</h4><div class="muted">La láser hace las capas de arriba abajo.</div><div class="objlist" id="orderlist"></div></div>
-      <div class="side-box"><h4><span style="color:#ff7b84">■</span> Capa de corte · ${this.mat.name}</h4>
+      <div class="side-box"><h4><span style="color:#ff7b84">■</span><span style="color:#e77ae7">■</span> Capas de corte · ${this.mat.name}</h4>
         <div class="slider"><span>Potencia</span><input type="range" id="s-cpower" min="10" max="100" step="5"><output id="o-cpower"></output></div>
         <div class="slider"><span>Velocidad</span><input type="range" id="s-cspeed" min="1" max="60" step="1"><output id="o-cspeed"></output></div>
         <div class="slider"><span>Pasadas</span><input type="range" id="s-cpasses" min="1" max="3" step="1"><output id="o-cpasses"></output></div>
@@ -135,7 +137,7 @@
     panel.querySelector('#btn-etest').onclick = () => this.etest();
     this.renderOrder();
 
-    this.side.innerHTML = `<div class="side-box"><h4>Tu tarea</h4><div class="muted">Decide qué hace la láser con cada objeto: <b style="color:#ff7b84">rojo corta</b>, <b style="color:#6aa8ff">azul marca una línea</b>, <b>negro rellena</b>. Revisa el archivo: la máquina no adivina lo que quería el cliente.</div></div>`;
+    this.side.innerHTML = `<div class="side-box"><h4>Tu tarea</h4><div class="muted">Decide qué hace la láser con cada objeto: <b style="color:#ff7b84">rojo corta el contorno</b>, <b style="color:#e77ae7">magenta corta por dentro</b> (agujeros, letras caladas), <b style="color:#6aa8ff">azul marca una línea</b> y <b>negro rellena</b>. Revisa el archivo: la máquina no adivina lo que quería el cliente.</div></div>`;
 
     this.svg.addEventListener('pointerdown', (e) => this.pick(e));
   };
@@ -173,7 +175,7 @@
     const ord = this.state.settings.order;
     ord.forEach((k, i) => {
       const row = document.createElement('div'); row.className = 'objrow';
-      const sw = k === 'fill' ? 'fill' : k === 'line' ? 'line' : 'cut';
+      const sw = { fill: 'fill', line: 'line', cutInner: 'cutIn', cutOuter: 'cutOut' }[k];
       row.innerHTML = `<b>${i + 1}</b><span class="sw ${sw}"></span><span>${ORDER_LABEL[k]}</span><span class="meta"></span>`;
       const up = document.createElement('button'); up.textContent = '↑'; up.disabled = i === 0; up.title = 'Subir';
       const dn = document.createElement('button'); dn.textContent = '↓'; dn.disabled = i === ord.length - 1; dn.title = 'Bajar';
@@ -268,6 +270,11 @@
     }
     if (e.lines) { const L = e.lines.reduce((s, l) => s + G.lineLength(l), 0); rows.push(`Longitud: <b>${L.toFixed(0)} mm</b> en ${e.lines.length} tramos`); }
     if (e.islands) rows.push(`Islas (partes encerradas dentro de otras): <b>${e.islands}</b>${e.bridges ? ' · con puentes' : ''}`);
+    if (e.mp) {
+      const bb = G.bboxMP(e.mp), same = (a, b) => Math.abs(a - b) < 0.05;
+      const twin = this.state.elements.find((o) => o !== e && !o.deleted && o.mp && o.kind !== 'text' && (() => { const ob = G.bboxMP(o.mp); return same(ob.x, bb.x) && same(ob.y, bb.y) && same(ob.w, bb.w) && same(ob.h, bb.h) && o.nodes === e.nodes; })());
+      if (twin) rows.push(`<span style="color:#f4a259">⚠ Ocupa exactamente el mismo sitio que «${twin.name}»</span>`);
+    }
     rows.push(`Capa: <b>${e.layer ? LAYER[e.layer] : 'sin procesar'}</b>`);
     return rows.join('<br>');
   };
@@ -289,28 +296,31 @@
     const outers = els.filter((e) => e.role === 'outer' && !e.dupOf);
     if (!els.some((e) => e.role === 'outer')) add('fatal', 'Has eliminado el contorno de la pieza: no hay nada que la separe de la plancha.', 'cerrado');
     for (const o of outers) {
-      if (o.layer !== 'cut') add('fatal', o.layer ? `El contorno está en «${LAYER[o.layer]}»: la pieza no se separa de la plancha.` : 'El contorno no está asignado a ninguna capa: la máquina se lo salta y la pieza no sale.', 'capas');
+      if (!isCut(o.layer)) add('fatal', o.layer ? `El contorno está en «${LAYER[o.layer]}»: la pieza no se separa de la plancha.` : 'El contorno no está asignado a ninguna capa: la máquina se lo salta y la pieza no sale.', 'capas');
     }
     const dup = els.find((e) => e.dupOf);
-    if (dup && dup.layer === 'cut') add('meh', 'El contorno estaba duplicado: el láser pasó dos veces y quemó el borde.', 'duplicado');
+    if (dup && isCut(dup.layer)) add('meh', 'El contorno estaba duplicado: el láser pasó dos veces y quemó el borde.', 'duplicado');
     else if (level.duplicateContour && !dup) rules.add('duplicado');
 
     const holes = els.filter((e) => e.role === 'hole');
-    for (const h of holes) if (h.layer !== 'cut') add('fatal', 'Un agujero que el cliente necesita no se ha cortado.', 'capas');
+    for (const h of holes) if (!isCut(h.layer)) add('fatal', 'Un agujero que el cliente necesita no se ha cortado.', 'capas');
     if (state.elements.some((e) => e.role === 'hole' && e.deleted)) add('fatal', 'Has eliminado un agujero que el cliente necesitaba.', null);
 
-    let hasInner = holes.some((h) => h.layer === 'cut');
+    let hasInner = holes.some((h) => isCut(h.layer));
+    const outerInInner = outers.some((o) => o.layer === 'cutIn');
+    let innerInOuter = holes.some((h) => h.layer === 'cutOut');
     for (const x of els.filter((e) => e.role === 'extra')) {
       const L = x.layer;
       if (x.kind === 'text') {
         if (!L) add('meh', `Falta «${x.text}»: el texto no estaba en ninguna capa.`, 'capas');
-        else { add('meh', `«${x.text}» ha salido con otra letra: el ordenador de la láser no tiene esa tipografía. Hay que convertir el texto en trayecto.`, 'texto'); if (L === 'cut') add('fatal', 'Además, las letras se han cortado y se han caído.', 'islas'); }
+        else { add('meh', `«${x.text}» ha salido con otra letra: el ordenador de la láser no tiene esa tipografía. Hay que convertir el texto en trayecto.`, 'texto'); if (isCut(L)) add('fatal', 'Además, las letras se han cortado y se han caído.', 'islas'); }
         continue;
       }
       if (x.converted) rules.add('texto');
       if (x.kind === 'letters' || x.converted) {
-        if (L === 'cut') {
+        if (isCut(L)) {
           hasInner = true;
+          if (L === 'cutOut' && x.want.includes('cut')) innerInOuter = true;
           if (x.islands && !x.bridges) add('fatal', `Las islas de las letras (${x.islands}) se han caído por la rejilla: el nombre no se lee.`, 'islas');
           else if (x.want.includes('cut')) rules.add('islas');
           if (!x.want.includes('cut')) add('fatal', 'Las letras se han cortado y se han caído: el cliente las quería grabadas.', 'capas');
@@ -319,23 +329,23 @@
         continue;
       }
       if (!x.closed && x.lines) {
-        if (L === 'cut') add('fatal', 'Un trayecto abierto se ha cortado: ha hecho una raja en la pieza.', 'cerrado');
+        if (isCut(L)) add('fatal', 'Un trayecto abierto se ha cortado: ha hecho una raja en la pieza.', 'cerrado');
         else if (L === 'fill') add('meh', 'Un trayecto abierto no tiene interior que rellenar: no se ha grabado nada.', 'cerrado');
         else if (!L) add('meh', 'Faltan las líneas de dibujo: no estaban en ninguna capa.', 'capas');
         continue;
       }
       if (x.closedByTool) {
-        if (L === 'cut') add('fatal', 'Cerraste las líneas y luego las cortaste: se han caído tiras de la pieza.', 'cerrado');
+        if (isCut(L)) add('fatal', 'Cerraste las líneas y luego las cortaste: se han caído tiras de la pieza.', 'cerrado');
         else if (L === 'fill') add('meh', 'Cerrar y rellenar las líneas las ha convertido en manchas raras.', 'cerrado');
         else if (!L) add('meh', 'Faltan las líneas de dibujo.', 'capas');
         continue;
       }
       if (x.badCut === 'island') {
-        if (L === 'cut') { hasInner = true; add('fatal', x.islandMsg || 'Se ha cortado algo que debía ir grabado y se ha caído por la rejilla.', 'islas'); }
+        if (isCut(L)) { hasInner = true; add('fatal', x.islandMsg || 'Se ha cortado algo que debía ir grabado y se ha caído por la rejilla.', 'islas'); }
         else if (!L) add('meh', `Falta ${x.label || 'un dibujo'}: no estaba en ninguna capa.`, 'capas');
         else if (!x.want.includes(L)) add('meh', `${x.label ? x.label[0].toUpperCase() + x.label.slice(1) : 'Un dibujo'} está en «${LAYER[L]}», pero el cliente lo quería en «${LAYER[x.want[0]]}».`, 'capas');
       } else if (x.badCut === 'thin') {
-        if (L === 'cut') add('meh', 'La rayita (0,4 mm) es más fina que lo que aguanta la madera: se ha quemado y roto.', 'fino');
+        if (isCut(L)) add('meh', 'La rayita (0,4 mm) es más fina que lo que aguanta la madera: se ha quemado y roto.', 'fino');
         else if (!L) add('meh', 'Falta la rayita de debajo del nombre.', 'capas');
         else rules.add('fino');
       }
@@ -359,11 +369,15 @@
       if (lastEng > pos('cutOuter')) add('fatal', 'Se cortó el contorno antes de grabar: la pieza suelta se movió y el grabado salió torcido.', 'secuencia');
       else if (cutsInner && lastEng > pos('cutInner')) add('meh', 'Se cortaron los interiores antes de grabar: la pieza se debilitó y el grabado salió un poco movido.', 'secuencia');
       else if (engr.length) rules.add('secuencia');
-      if (cutsInner && pos('cutOuter') < pos('cutInner')) add('fatal', 'Se cortó el contorno antes que los interiores: la pieza se movió en la rejilla y los agujeros salieron desplazados.', 'orden');
+      let skewInner = false;
+      if (cutsInner && pos('cutOuter') < pos('cutInner')) { skewInner = true; add('fatal', 'Se cortó el contorno antes que los interiores: la pieza se movió en la rejilla y los agujeros salieron desplazados.', 'orden'); }
+      else if (outerInInner && cutsInner) { skewInner = true; add('fatal', 'El contorno estaba en la capa de corte interior: se cortó a la vez que los agujeros, la pieza se soltó antes de tiempo y salió desplazada.', 'orden'); }
+      else if (innerInOuter) { skewInner = true; add('fatal', 'Un corte de dentro estaba en la capa de corte exterior: la máquina lo hizo al final, con la pieza ya suelta, y salió desplazado.', 'orden'); }
       else if (cutsInner) rules.add('orden');
+      var skewI = skewInner;
     }
     const msgs = defects.map((d) => d.msg).join(' ');
-    return { energy: en, engrave: ee, defects, rules: [...rules], hasInner, skewEngrave: /antes de grabar/.test(msgs), skewInner: /antes que los interiores/.test(msgs) };
+    return { energy: en, engrave: ee, defects, rules: [...rules], hasInner, skewEngrave: /antes de grabar/.test(msgs), skewInner: !!skewI };
   }
 
   window.Prep = Prep;
@@ -371,4 +385,5 @@
   window.prepEnergy = energy;
   window.engraveEnergy = engraveEnergy;
   window.DEFAULT_SETTINGS = DEFAULT_SETTINGS;
+  window.isCutLayer = isCut;
 })();

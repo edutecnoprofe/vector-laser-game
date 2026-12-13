@@ -2,14 +2,14 @@
 (function () {
   const RULES = {
     booleanas: 'Diferencia: el objeto de ARRIBA recorta al de abajo. Unión suma, Intersección deja solo lo común.',
-    capas: 'Cada color es una orden para la máquina: rojo corta, azul marca una línea, negro rellena. Lo que no está en ninguna capa, no se hace.',
+    capas: 'Cada color es una orden para la máquina: rojo corta el contorno, magenta corta por dentro, azul marca una línea, negro rellena. Lo que no está en ninguna capa, no se hace.',
     cerrado: 'Solo un trayecto cerrado separa una pieza. Una línea abierta cortada hace una raja; rellenarla no hace nada.',
     duplicado: 'Dos líneas iguales una encima de otra = el láser pasa dos veces y quema el borde. Bórralas antes de cortar.',
     texto: 'Convierte el texto en trayecto (Trayecto › Objeto a trayecto) antes de llevarlo a la láser: otro ordenador puede no tener tu tipografía.',
     islas: 'Las islas (el centro de la O, la A, la B…) se caen si las cortas sin puentes. Usa puentes o una letra de plantilla (stencil).',
     fino: 'Lo que es más fino que lo que aguanta el material no se puede cortar: márcalo con grabado de línea.',
     secuencia: 'Primero se graba y después se corta: una pieza suelta se mueve y el grabado sale torcido.',
-    orden: 'Corta primero los interiores y al final el contorno: si la pieza se suelta antes, se mueve.',
+    orden: 'Pon los cortes de dentro y el contorno en capas distintas, y corta primero los interiores y al final el contorno: si la pieza se suelta antes, se mueve.',
     energia: 'Energía = potencia ÷ velocidad × pasadas. Poca: no atraviesa. Mucha en una sola pasada: quema o arde. Mejor dos pasadas que una muy lenta.',
     grabado: 'El grabado necesita mucha menos energía que el corte: poca potencia y mucha velocidad.',
     material: 'Cada material pide sus ajustes. Antes de cortar todo, haz una prueba en una esquina.',
@@ -20,7 +20,7 @@
 
   const MODES = {
     design: { title: 'Minijuego 1 · Diseño vectorial', short: 'Diseño vectorial', icon: '✏️', soft: 'Inkscape', desc: 'Reproduce bocetos con formas, Unión, Diferencia, Intersección y nodos. Cuantas menos operaciones, mejor.', list: () => DESIGN_CHALLENGES },
-    prep: { title: 'Minijuego 2 · Preparar, grabar y cortar', short: 'Grabar y cortar', icon: '🔴', soft: 'Falcon Design', desc: 'Llegan archivos de clientes. Asigna capas, arregla errores, ordena grabados y cortes y ajusta la energía.', list: () => PREP_CHALLENGES.map((p) => Object.assign({}, ORDERS[p.order], { id: 'p-' + p.order, prep: p, copies: p.copies })) },
+    prep: { title: 'Minijuego 2 · Preparar, grabar y cortar', short: 'Grabar y cortar', icon: '🔴', soft: 'Falcon Design', desc: 'Llegan archivos de clientes. Asigna capas, arregla errores, ordena grabados y cortes y ajusta la energía.', list: () => PREP_CHALLENGES.map((p) => Object.assign({}, ORDERS[p.order], { id: 'p-' + p.order, prep: p, copies: p.copies, duplicateContour: !!p.dup })) },
     nest: { title: 'Minijuego 3 · Aprovechar la plancha', short: 'Aprovechar material', icon: '🧩', soft: 'Encaje', desc: 'Coloca piezas en planchas ya empezadas. Gira, encaja y deja separación suficiente.', list: () => NEST_CHALLENGES },
     full: { title: 'Modo taller · Encargos completos', short: 'Encargos completos', icon: '🏭', soft: 'Todo junto', desc: 'Diseña, prepara y encaja el mismo encargo de principio a fin.', list: () => LEVELS },
   };

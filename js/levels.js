@@ -49,7 +49,6 @@
       request: '¡Hola! Quiero 6 llaveros con forma de casita para el club. El agujero del tejado es para la anilla. La ventana, que se vea dibujada… ¡no quiero un agujero ahí!',
       tools: ['rect', 'polygon', 'ellipse', 'union', 'difference'], target: house, par: 2,
       extras: () => [{ id: 'ventana', name: 'Trayecto', kind: 'path', closed: true, mp: R(52, 54, 16, 14), want: ['line', 'fill'], badCut: 'island', label: 'la ventana', islandMsg: 'La ventana se ha cortado y se ha caído: ¡ahora hay un agujero!' }],
-      duplicateContour: true,
       sheet: { w: 300, h: 180, used: [[[0, 0], [70, 0], [58, 60], [30, 120], [0, 135], [0, 0]]] },
       goodUse: 0.58,
     },
@@ -74,6 +73,7 @@
         { id: 'nombre', name: 'Trayecto «PABLO»', kind: 'letters', text: 'PABLO', box: { x: 22.3, y: 39.5, cell: 2.6 }, want: ['cut'] },
         { id: 'raya', name: 'Trayecto', kind: 'path', closed: true, mp: R(25, 60.6, 70, 0.4), want: ['line'], badCut: 'thin' },
       ],
+      duplicateContour: true,
       sheet: { w: 300, h: 180, used: [[[0, 180], [0, 95], [90, 120], [140, 180], [0, 180]]] },
       goodUse: 0.80,
     },
@@ -89,7 +89,7 @@
     medalla: {
       id: 'medalla', title: 'Medallas del torneo', client: 'Iván', clientRole: 'entrenador de baloncesto', avatar: '#e9c46a',
       material: 'contrachapado', copies: 4,
-      request: 'Medallas para el torneo: la estrella del centro bien rellena y oscura, el aro de dentro solo marcado y el agujero de arriba para la cinta.',
+      request: 'Medallas para el torneo: la estrella del centro bien rellena y oscura, el aro de dentro solo marcado y el agujero de arriba para la cinta. El archivo lo copié de otro y lo pegué encima… revísalo bien.',
       target: medal,
       extras: () => [
         { id: 'estrella', name: 'Trayecto', kind: 'path', closed: true, mp: mp(G.star(60, 54, 15, 5, 0.45)), want: ['fill'], badCut: 'island', label: 'la estrella', islandMsg: 'La estrella se ha cortado y se ha caído por la rejilla.' },
@@ -101,7 +101,7 @@
   // ajustes con los que llega la máquina en cada reto de preparación (el último trabajo que se hizo)
   const PREP = [
     { order: 'llavero', copies: 3, settings: { cut: { power: 100, speed: 6, passes: 1 }, eng: { power: 40, speed: 20 }, order: ['fill', 'line', 'cutInner', 'cutOuter'] } },
-    { order: 'medalla', copies: 3, settings: { cut: { power: 100, speed: 6, passes: 1 }, eng: { power: 30, speed: 60 }, order: ['cutInner', 'cutOuter', 'fill', 'line'] } },
+    { order: 'medalla', copies: 3, dup: true, settings: { cut: { power: 100, speed: 6, passes: 1 }, eng: { power: 30, speed: 60 }, order: ['cutInner', 'cutOuter', 'fill', 'line'] } },
     { order: 'posavasos', copies: 4, settings: { cut: { power: 100, speed: 6, passes: 1 }, eng: { power: 40, speed: 20 }, order: ['fill', 'line', 'cutInner', 'cutOuter'] } },
     { order: 'cartel', copies: 2, settings: { cut: { power: 100, speed: 4, passes: 1 }, eng: { power: 40, speed: 20 }, order: ['fill', 'line', 'cutOuter', 'cutInner'] } },
     { order: 'peces', copies: 4, settings: { cut: { power: 60, speed: 10, passes: 1 }, eng: { power: 40, speed: 20 }, order: ['line', 'cutOuter', 'fill', 'cutInner'] } },

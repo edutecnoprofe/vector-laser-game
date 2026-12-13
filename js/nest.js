@@ -8,8 +8,8 @@
   function autoElements(mp) {
     const els = [];
     mp.forEach((poly, pi) => {
-      els.push({ id: 'c' + pi, role: 'outer', kind: 'path', closed: true, mp: [[poly[0]]], layer: 'cut' });
-      poly.slice(1).forEach((r, ri) => els.push({ id: `h${pi}_${ri}`, role: 'hole', kind: 'path', closed: true, mp: [[r]], layer: 'cut' }));
+      els.push({ id: 'c' + pi, role: 'outer', kind: 'path', closed: true, mp: [[poly[0]]], layer: 'cutOut' });
+      poly.slice(1).forEach((r, ri) => els.push({ id: `h${pi}_${ri}`, role: 'hole', kind: 'path', closed: true, mp: [[r]], layer: 'cutIn' }));
     });
     return els;
   }
@@ -249,10 +249,10 @@
       const f = this.xf(c);
       for (const e of this.types[c.t].elements.filter((x) => !x.deleted && x.layer)) {
         if (e.kind === 'text') { jobs.push({ order: ordIdx(e.layer), copy: c.id, text: e, f, g: gp, len: 30 }); continue; }
-        const o = e.layer === 'cut' ? ordIdx(e.role === 'outer' ? 'cutOuter' : 'cutInner') : ordIdx(e.layer);
+        const o = e.layer === 'cutOut' ? ordIdx('cutOuter') : e.layer === 'cutIn' ? ordIdx('cutInner') : ordIdx(e.layer);
         if (e.layer === 'fill' && (e.closed || !e.lines)) { const k = ev.skewEngrave ? 2.5 : 0; jobs.push({ order: o, copy: c.id, fillMP: G.mapMP(e.mp, (x, y) => { const q = f(x, y); return [q[0] + k, q[1] + k * 0.7]; }), g: gp, len: 20 }); continue; }
         const polylines = e.lines ? e.lines.map((l) => (e.closed ? l.concat([l[0]]) : l).map(([x, y]) => f(x, y))) : e.mp.flatMap((poly) => poly.map((r) => r.map(([x, y]) => f(x, y))));
-        const shift = (e.layer !== 'cut' && ev.skewEngrave) || (e.layer === 'cut' && e.role !== 'outer' && ev.skewInner);
+        const shift = (!isCutLayer(e.layer) && ev.skewEngrave) || (isCutLayer(e.layer) && e.role !== 'outer' && ev.skewInner);
         for (const pl of polylines) jobs.push({ order: o, copy: c.id, line: shift ? pl.map(([x, y]) => [x + 2.5, y + 1.8]) : pl, layer: e.layer, dup: !!e.dupOf, g: gp, len: G.lineLength(pl) });
       }
     }
@@ -265,7 +265,7 @@
     const en = ev.energy, ee = ev.engrave || { faint: false, dark: false };
     const look = { cut: en.char ? '#1a0d05' : '#3a2210', cutW: en.char ? 0.9 : 0.35, through: en.through, eng: ee.faint ? 'rgba(106,63,27,0.25)' : ee.dark ? '#24140a' : '#6a3f1b', fill: ee.faint ? 'rgba(59,36,18,0.25)' : ee.dark ? '#1c0f06' : '#3b2412' };
     Sound.buzzStart();
-    const fireAt = en.fire || (ee.fire && jobs.some((j) => j.layer !== 'cut')) ? 0.35 : 2;
+    const fireAt = en.fire || (ee.fire && jobs.some((j) => !isCutLayer(j.layer))) ? 0.35 : 2;
     const step = (now) => {
       if (this.dead) return;
       const prog = Math.min(1, (now - tStart) / dur);
@@ -291,7 +291,7 @@
       return t;
     }
     if (j.fillMP) return el('path', { d: G.pathFromMP(j.fillMP), fill: look.fill, 'fill-rule': 'evenodd', opacity: done ? 0.9 : 0 }, j.g);
-    const isCut = j.layer === 'cut';
+    const isCut = isCutLayer(j.layer);
     const color = isCut ? (!look.through ? 'rgba(60,35,15,0.35)' : j.dup ? '#120803' : look.cut) : look.eng;
     const w = isCut ? (j.dup ? 1.1 : look.cutW) : 0.4;
     return el('path', { d: G.pathFromLine(j.line), fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-dasharray': `${j.len} ${j.len}`, 'stroke-dashoffset': done ? 0 : j.len }, j.g);
@@ -337,7 +337,7 @@
       }
       if (!ev.energy.through || ev.energy.fire) continue;
       // lo que cae por la rejilla: agujeros, islas de letras sin puentes, interiores cortados
-      for (const e of this.types[c.t].elements.filter((x) => !x.deleted && x.layer === 'cut' && ((x.kind === 'letters' && !x.bridges) || x.badCut === 'island' || x.converted || x.role === 'hole'))) {
+      for (const e of this.types[c.t].elements.filter((x) => !x.deleted && isCutLayer(x.layer) && ((x.kind === 'letters' && !x.bridges) || x.badCut === 'island' || x.converted || x.role === 'hole'))) {
         const pieces = e.kind === 'letters' || e.converted ? e.mp.flatMap((p) => p.slice(1)) : e.mp.map((p) => p[0]);
         for (const r of pieces) { const pth = el('path', { d: G.pathFromMP([[r.map(([x, y]) => f(x, y))]]), fill: this.mat.color, stroke: '#3a2210', 'stroke-width': 0.3 }, this.gFx); setTimeout(() => pth.classList.add('falling'), 200 + Math.random() * 500); }
       }
