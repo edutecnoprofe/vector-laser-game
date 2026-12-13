@@ -88,13 +88,26 @@
     this.host.appendChild(sb);
 
     this.side.innerHTML = `<div class="side-box"><h4>Tu tarea</h4><div class="muted">${this.opts.task || 'Reproduce el boceto naranja con formas y operaciones de trayecto. El ★ de diseño llega al 90 % de coincidencia.'}</div>${lv.hint ? `<details><summary class="muted" style="cursor:pointer">Pista</summary><div class="muted">${lv.hint}</div></details>` : ''}</div>
-      <div class="side-box keys"><b>Atajos (como en Inkscape)</b><br>
-      Arrastrar: mover · esquinas: escalar (<kbd>Mayús</kbd> mantiene proporción)<br>
-      <kbd>Mayús</kbd>+clic: añadir a la selección<br>
-      <kbd>Ctrl</kbd><kbd>+</kbd> Unión · <kbd>Ctrl</kbd><kbd>−</kbd> Diferencia · <kbd>Ctrl</kbd><kbd>*</kbd> Intersección<br>
-      <kbd>Re Pág</kbd>/<kbd>Av Pág</kbd> subir/bajar · <kbd>R</kbd> girar · <kbd>Ctrl</kbd><kbd>D</kbd> duplicar<br>
-      Flechas: mover 0,5 mm (<kbd>Mayús</kbd> 5 mm) · <kbd>Supr</kbd> borrar · <kbd>Ctrl</kbd><kbd>Z</kbd> deshacer
-      ${t.includes('nodes') ? '<br><kbd>N</kbd> nodos · <kbd>S</kbd> selector' : ''}</div>`;
+      <div class="side-box keys"><b>Atajos (como en Inkscape)</b><ul class="keylist">${[
+        ['Arrastrar', 'mover'],
+        ['Esquinas', 'escalar'],
+        ['<kbd>Mayús</kbd> + esquina', 'escalar sin deformar'],
+        ['<kbd>Mayús</kbd> + clic', 'añadir a la selección'],
+        ['<kbd>Ctrl</kbd> <kbd>D</kbd>', 'duplicar'],
+        t.includes('union') && ['<kbd>Ctrl</kbd> <kbd>+</kbd>', 'unión'],
+        t.includes('difference') && ['<kbd>Ctrl</kbd> <kbd>−</kbd>', 'diferencia'],
+        t.includes('intersection') && ['<kbd>Ctrl</kbd> <kbd>*</kbd>', 'intersección'],
+        ['<kbd>Re Pág</kbd>', 'subir al frente'],
+        ['<kbd>Av Pág</kbd>', 'bajar al fondo'],
+        ['<kbd>R</kbd>', 'girar 15°'],
+        ['<kbd>Mayús</kbd> <kbd>R</kbd>', 'girar −15°'],
+        ['Flechas', 'mover 0,5 mm'],
+        ['<kbd>Mayús</kbd> + flechas', 'mover 5 mm'],
+        ['<kbd>Supr</kbd>', 'borrar'],
+        ['<kbd>Ctrl</kbd> <kbd>Z</kbd>', 'deshacer'],
+        t.includes('nodes') && ['<kbd>N</kbd>', 'herramienta de nodos'],
+        t.includes('nodes') && ['<kbd>S</kbd>', 'selector'],
+      ].filter(Boolean).map(([k, d]) => `<li><span>${k}</span><span>${d}</span></li>`).join('')}</ul></div>`;
 
     this.svg.addEventListener('pointerdown', (e) => this.down(e));
     this.svg.addEventListener('pointermove', (e) => this.move(e));
