@@ -263,6 +263,7 @@
   Prep.prototype.props = function (e) {
     const rows = [];
     rows.push(`Tipo: <b>${e.kind === 'text' ? 'Texto (tipografía «Arial Black»)' : 'Trayecto'}</b>`);
+    if (e.kind === 'text') rows.push('<span class="muted">Un texto guarda solo las letras y el nombre de la tipografía: la forma la pone el ordenador que abre el archivo.</span>');
     if (e.kind !== 'text') rows.push(`Estado: <b>${e.closed ? 'cerrado' : 'abierto'}</b> · ${e.nodes} nodos`);
     if (e.mp && e.kind !== 'text') {
       const bb = G.bboxMP(e.mp);
@@ -334,7 +335,7 @@
       const L = x.layer;
       if (x.kind === 'text') {
         if (!L) add('meh', `Falta «${x.text}»: el texto no estaba en ninguna capa.`, 'capas');
-        else { add('meh', `«${x.text}» ha salido con otra letra: el ordenador de la láser no tiene esa tipografía. Hay que convertir el texto en trayecto.`, 'texto'); if (isCut(L)) add('fatal', 'Además, las letras se han cortado y se han caído.', 'islas'); }
+        else { add('meh', `«${x.text}» ha salido con otra letra: el ordenador de la láser no tiene esa tipografía y ha puesto otra. No hay que cambiar la tipografía: hay que convertir el texto en trayecto, así la forma de las letras va dentro del archivo.`, 'texto'); if (isCut(L)) add('fatal', 'Además, las letras se han cortado y se han caído.', 'islas'); }
         continue;
       }
       if (x.converted) rules.add('texto');
