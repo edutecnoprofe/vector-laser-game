@@ -25,9 +25,13 @@
     full: { title: 'Modo taller · Encargos completos', short: 'Encargos completos', icon: '🏭', soft: 'Todo junto', desc: 'Diseña, prepara y encaja el mismo encargo de principio a fin.', list: () => LEVELS },
   };
 
+  // Progreso en este navegador. Sin cuenta: 'hyc-save2'. Con cuenta de Google: uno por alumno
+  // ('hyc-save2:<email>'), para que en un ordenador compartido no se mezclen las estrellas.
+  const ANON_KEY = 'hyc-save2';
+  let saveKey = ANON_KEY;
   const save = {
-    load() { try { const s = JSON.parse(localStorage.getItem('hyc-save2')); return s && s.stars ? s : null; } catch (e) { return null; } },
-    write(s) { localStorage.setItem('hyc-save2', JSON.stringify(s)); },
+    load(key = saveKey) { try { const s = JSON.parse(localStorage.getItem(key)); return s && s.stars ? s : null; } catch (e) { return null; } },
+    write(s) { localStorage.setItem(saveKey, JSON.stringify(s)); },
   };
   let S = save.load() || { stars: {}, rules: [], settings: null };
   const $ = (id) => document.getElementById(id);
@@ -252,7 +256,7 @@
     S.rules = [...new Set([...S.rules, ...list])].filter((r) => RULES[r]);
     return fresh;
   }
-  function award(id, stars) { S.stars[id] = Math.max(S.stars[id] || 0, stars); save.write(S); }
+  function award(id, stars) { S.stars[id] = Math.max(S.stars[id] || 0, stars); save.write(S); Cuenta.avisar(); }
   const row = (ok, txt, tip) => `<div class="starrow"><span class="stars">${ok ? '★' : '<span class="off">★</span>'}</span><span>${txt}${!ok && tip ? `<span class="tip">👉 ${tip}</span>` : ''}</span></div>`;
   const NEST_FIX = [[/borde de la plancha/, 'Aleja la pieza al menos 3 mm del borde (las flechas la mueven 1 mm).'], [/zona ya cortada/, 'Sepárala al menos 2 mm de la zona oscura.'], [/otra pieza/, 'Deja al menos 2 mm entre piezas.']];
   const rulesHTML = (fresh) => fresh.map((r) => `<div class="newrule">📒 <b>Nueva regla:</b> ${RULES[r]}</div>`).join('');
@@ -371,7 +375,35 @@
   }
 
   $('btn-start').onclick = () => { Sound.click(); board(); if (!S.seenIntro) { S.seenIntro = true; save.write(S); intro(); } };
-  $('btn-reset').onclick = () => { if (confirm('¿Borrar estrellas y reglas guardadas en este ordenador?')) { localStorage.removeItem('hyc-save2'); S = { stars: {}, rules: [], settings: null }; Sound.click(); } };
+  $('btn-reset').onclick = () => {
+    const msg = Cuenta.usuario ? '¿Borrar las estrellas y reglas guardadas en este ordenador? Las estrellas que ya se enviaron a tu cuenta se recuperarán al volver a entrar.' : '¿Borrar estrellas y reglas guardadas en este ordenador?';
+    if (confirm(msg)) { localStorage.removeItem(saveKey); S = { stars: {}, rules: [], settings: null }; Sound.click(); }
+  };
+
+  // ---------- Cuenta de Google y Classroom ----------
+  const refresh = () => { if ($('screen-board').classList.contains('active')) board(); };
+  Cuenta.init({
+    getStars: () => Object.assign({}, S.stars),
+    onLogin(email) {
+      const anon = save.load(ANON_KEY);
+      saveKey = ANON_KEY + ':' + email;
+      S = save.load() || { stars: {}, rules: [], settings: null, seenIntro: !!(anon && anon.seenIntro) };
+      // Estrellas jugadas sin cuenta en este ordenador: se ofrecen al alumno que entra.
+      const n = anon ? Object.values(anon.stars).reduce((a, v) => a + v, 0) : 0;
+      if (n && confirm(`En este ordenador hay ${n} ★ conseguidas sin iniciar sesión. ¿Son tuyas? Si aceptas, se suman a tu cuenta.`)) {
+        for (const [id, v] of Object.entries(anon.stars)) S.stars[id] = Math.max(S.stars[id] || 0, v);
+        S.rules = [...new Set([...S.rules, ...(anon.rules || [])])];
+        localStorage.removeItem(ANON_KEY);
+      }
+      save.write(S); refresh();
+    },
+    onLogout() { saveKey = ANON_KEY; S = save.load() || { stars: {}, rules: [], settings: null }; refresh(); },
+    mergeStars(remote) {
+      let changed = false;
+      for (const [id, v] of Object.entries(remote)) if (v > (S.stars[id] ?? -1)) { S.stars[id] = v; changed = true; }
+      if (changed) { save.write(S); refresh(); }
+    },
+  });
   $('btn-back').onclick = pause;
   $('btn-pause').onclick = pause;
   window.addEventListener('keydown', (e) => {

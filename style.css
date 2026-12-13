@@ -178,3 +178,15 @@ details summary { margin-top: 6px; }
 .ex svg { width: 100%; border-radius: 4px; display: block; }
 .ex figcaption { font-size: .8rem; font-weight: 700; margin-top: 2px; }
 .ex figcaption.ok { color: #2f7d55; } .ex figcaption.ko { color: #c0392b; }
+
+/* Cuenta de Google (solo si js/config.js tiene APPS_SCRIPT_URL) */
+.cuenta:empty, .cuenta-pill:empty { display: none; }
+.cuenta { margin: 4px auto 14px; max-width: 520px; background: #ffffff0d; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: .95rem; }
+.cuenta-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.cuenta-btn { min-height: 32px; }
+.cuenta-estado { font-size: .88rem; padding: 4px 10px; border-radius: 8px; background: var(--panel2); }
+.cuenta-estado.ok { color: #7fd8b8; }
+.cuenta-estado.aviso { color: #ffd166; }
+.cuenta-estado.error { color: #ff8a80; }
+.cuenta-pill { display: flex; align-items: center; }
+.cuenta-pill .pill { cursor: help; white-space: nowrap; }
