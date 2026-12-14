@@ -218,3 +218,37 @@ details summary { margin-top: 6px; cursor: pointer; }
 .cuenta-estado.error { color: #ff8a80; }
 .cuenta-pill { display: flex; align-items: center; }
 .cuenta-pill .pill { cursor: help; white-space: nowrap; }
+
+/* Preparar: panel derecho sin scroll a 1280×800 */
+.prep-panel { gap: 8px; padding: 8px; }
+.prep-panel .side-box { padding: 8px; gap: 6px; }
+.prep-panel .objlist { max-height: 132px; gap: 3px; }
+.prep-panel .objrow { padding: 3px 8px; }
+.prep-panel .props { line-height: 1.4; font-size: .8rem; }
+.layerbtns { gap: 4px; }
+.layerbtns button { padding: 4px 6px; font-size: .8rem; }
+.slider { grid-template-columns: 64px 1fr 66px; }
+.prep-panel button#btn-test, .prep-panel button#btn-etest { padding: 4px 8px; }
+.testres { min-height: 0; font-size: .8rem; }
+.orderbar { flex-direction: row; align-items: center; gap: 10px; border-radius: 0; border-width: 1px 0 0; padding: 6px 10px; background: #191d26; }
+.orderbar h4 { white-space: nowrap; }
+.orderlist { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ochip { display: flex; align-items: center; gap: 5px; background: #12151c; border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px 3px 7px; font-size: .8rem; }
+.ochip .meta { display: flex; gap: 2px; }
+.orderlist .arrow { color: var(--muted); }
+button.mini { padding: 0 5px; font-size: .75rem; line-height: 18px; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: .8rem; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: 5px; }
+
+.testbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.testbtns button { padding: 4px 6px; font-size: .8rem; }
+.legend { grid-template-columns: repeat(4, auto); justify-content: start; }
+.ochip { gap: 4px; }
+.legend { grid-template-columns: 1fr 1fr; }
+.legend li { white-space: nowrap; }
+.orderlist { flex-wrap: nowrap; }
+.ochip { white-space: nowrap; }
+.prep-layout { grid-template-columns: minmax(0, 1fr) 300px; }
+.orderlist { flex-wrap: wrap; }
+.orderlist .arrow { display: none; }
+.orderlist { gap: 6px; }

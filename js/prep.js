@@ -57,6 +57,7 @@
     return { e, faint: e < 0.08, dark: e > 0.45 && e < 1, through: e >= 1, fire: !!mat.fire && e > mat.fire };
   }
   const ORDER_LABEL = { fill: 'Grabado de relleno', line: 'Grabado de línea', cutInner: 'Corte interior (agujeros, letras…)', cutOuter: 'Corte exterior (contorno)' };
+  const ORDER_SHORT = { fill: 'Relleno', line: 'Línea', cutInner: 'Interior', cutOuter: 'Exterior' };
   const DEFAULT_SETTINGS = { cut: { power: 100, speed: 6, passes: 1 }, eng: { power: 40, speed: 20 }, order: ['fill', 'line', 'cutInner', 'cutOuter'] };
   const cloneSettings = (s) => JSON.parse(JSON.stringify(s && s.cut ? s : DEFAULT_SETTINGS));
 
@@ -93,6 +94,9 @@
     el('rect', { x: b.x - pad + 2, y: b.y - pad + 2, width: b.w + pad * 2 - 4, height: b.h + pad * 2 - 4, fill: this.mat.color, rx: 0.5 }, this.svg);
     this.g = el('g', {}, this.svg);
     wrap.appendChild(this.svg); left.appendChild(wrap);
+    const ob = document.createElement('div'); ob.className = 'orderbar side-box';
+    ob.innerHTML = '<h4 title="La láser hace las capas de izquierda a derecha">Orden</h4><div class="orderlist" id="orderlist"></div>';
+    left.appendChild(ob);
     const sb = document.createElement('div'); sb.className = 'statusbar';
     sb.innerHTML = '<span class="hint-line" id="prep-hint"></span><span class="spacer"></span>';
     if (!this.opts.noBack) { const back = document.createElement('button'); back.textContent = '← Volver a diseñar'; back.onclick = () => this.onDone('back'); sb.appendChild(back); }
@@ -101,6 +105,8 @@
     left.appendChild(sb);
     lay.appendChild(left);
 
+    const els0 = this.state.elements;
+    const has = { open: els0.some((e) => e.lines && (!e.closed || e.closedByTool)), text: els0.some((e) => e.kind === 'text' || e.converted), islands: els0.some((e) => e.islands) };
     const panel = document.createElement('div'); panel.className = 'prep-panel';
     panel.innerHTML = `
       <div class="side-box"><h4>Trayectos del archivo</h4><div class="objlist" id="objlist"></div></div>
@@ -110,23 +116,20 @@
           <button data-l="line" class="line"><b>GL</b> Grabado línea</button><button data-l="fill" class="fill"><b>GR</b> Grabado relleno</button>
           <button data-l="none">Sin procesar</button>
         </div>
-        <div class="layerbtns" id="fixbtns">
-          <button data-f="close">Cerrar trayecto</button><button data-f="convert">Objeto a trayecto</button>
-          <button data-f="bridges">Añadir puentes</button><button data-f="delete">Eliminar trayecto</button>
+        <div class="layerbtns fixbtns" id="fixbtns">
+          ${has.open ? '<button data-f="close">Cerrar trayecto</button>' : ''}${has.text ? '<button data-f="convert">Objeto a trayecto</button>' : ''}
+          ${has.islands ? '<button data-f="bridges">Añadir puentes</button>' : ''}<button data-f="delete">Eliminar trayecto</button>
         </div></div>
-      <div class="side-box"><h4>Orden de las capas en la máquina</h4><div class="muted">La láser hace las capas de arriba abajo.</div><div class="objlist" id="orderlist"></div></div>
-      <div class="side-box"><h4>Capas de corte (CE, CI) · ${this.mat.name}</h4>
+      <div class="side-box"><h4 title="Corte exterior (CE) y corte interior (CI)">Capas de corte · ${this.mat.name}</h4>
         <div class="slider"><span>Potencia</span><input type="range" id="s-cpower" min="10" max="100" step="5"><output id="o-cpower"></output></div>
         <div class="slider"><span>Velocidad</span><input type="range" id="s-cspeed" min="1" max="60" step="1"><output id="o-cspeed"></output></div>
         <div class="slider"><span>Pasadas</span><input type="range" id="s-cpasses" min="1" max="3" step="1"><output id="o-cpasses"></output></div>
-        <button id="btn-test">Prueba de corte (gasta un trocito de plancha)</button></div>
-      <div class="side-box"><h4>Capas de grabado (GL, GR)</h4>
+</div>
+      <div class="side-box"><h4 title="Grabado de línea (GL) y grabado de relleno (GR)">Capas de grabado</h4>
         <div class="slider"><span>Potencia</span><input type="range" id="s-epower" min="5" max="100" step="5"><output id="o-epower"></output></div>
         <div class="slider"><span>Velocidad</span><input type="range" id="s-espeed" min="5" max="200" step="5"><output id="o-espeed"></output></div>
-        <button id="btn-etest">Prueba de grabado</button>
-        <div class="muted">${this.mat.tip}</div>
-        <div class="testres" id="testres">Sin pruebas todavía.</div></div>
-      <div class="side-box"><h4>Antes de enviar</h4><ul class="checklist" id="prepcheck"></ul></div>`;
+        <div class="testbtns"><button id="btn-test" title="Gasta un trocito de plancha">Prueba de corte</button><button id="btn-etest" title="Graba un cuadradito en una esquina">Prueba de grabado</button></div>
+        <div class="testres" id="testres">Sin pruebas todavía.</div></div>`;
     lay.appendChild(panel);
     this.host.appendChild(lay);
     this.panel = panel;
@@ -148,7 +151,10 @@
     panel.querySelector('#btn-etest').onclick = () => this.etest();
     this.renderOrder();
 
-    this.side.innerHTML = `<div class="side-box"><h4>Tu tarea</h4><div class="muted">Decide qué hace la láser con cada objeto: <span class="sw cutOut"></span> rojo corta el contorno, <span class="sw cutIn"></span> magenta corta por dentro (agujeros, letras caladas), <span class="sw line"></span> azul marca una línea y <span class="sw fill"></span> negro rellena. Revisa el archivo: la máquina no adivina lo que quería el cliente.</div></div>`;
+    this.side.innerHTML = `<div class="side-box"><h4>Tu tarea</h4><div class="muted">Pon cada trayecto en su capa y revisa el archivo: la máquina no adivina.</div>
+        <ul class="legend"><li title="Corte exterior: el contorno de la pieza"><span class="sw cutOut"></span> contorno</li><li title="Corte interior: agujeros y letras caladas"><span class="sw cutIn"></span> por dentro</li><li title="Grabado de línea: marca solo la raya"><span class="sw line"></span> línea</li><li title="Grabado de relleno: oscurece el interior"><span class="sw fill"></span> relleno</li></ul></div>
+      <div class="side-box"><h4>Consejo · ${this.mat.name}</h4><div class="muted">${this.mat.tip}</div></div>
+      <div class="side-box"><h4>Antes de enviar</h4><ul class="checklist" id="prepcheck"></ul></div>`;
 
     this.svg.addEventListener('pointerdown', (e) => this.pick(e));
   };
@@ -188,15 +194,17 @@
   };
 
   Prep.prototype.renderOrder = function () {
-    const box = this.panel.querySelector('#orderlist'); box.innerHTML = '';
+    const box = this.host.querySelector('#orderlist'); box.innerHTML = '';
     const ord = this.state.settings.order;
     ord.forEach((k, i) => {
-      const row = document.createElement('div'); row.className = 'objrow';
+      if (i) { const ar = document.createElement('span'); ar.className = 'arrow'; ar.textContent = '→'; box.appendChild(ar); }
+      const row = document.createElement('div'); row.className = 'ochip';
       const sw = { fill: 'fill', line: 'line', cutInner: 'cutIn', cutOuter: 'cutOut' }[k];
-      row.innerHTML = `<b>${i + 1}</b><span class="sw ${sw}"></span><span>${ORDER_LABEL[k]}</span><span class="meta"></span>`;
-      const up = document.createElement('button'); up.textContent = '↑'; up.disabled = i === 0; up.title = 'Subir';
-      const dn = document.createElement('button'); dn.textContent = '↓'; dn.disabled = i === ord.length - 1; dn.title = 'Bajar';
-      for (const b of [up, dn]) { b.style.padding = '0 7px'; }
+      row.innerHTML = `<b>${i + 1}</b><span class="sw ${sw}"></span><span class="olabel">${ORDER_SHORT[k]}</span><span class="meta"></span>`;
+      row.title = ORDER_LABEL[k];
+      const up = document.createElement('button'); up.textContent = '←'; up.disabled = i === 0; up.title = 'Antes';
+      const dn = document.createElement('button'); dn.textContent = '→'; dn.disabled = i === ord.length - 1; dn.title = 'Después';
+      for (const b of [up, dn]) { b.className = 'mini'; }
       up.onclick = (ev) => { ev.stopPropagation(); [ord[i - 1], ord[i]] = [ord[i], ord[i - 1]]; Sound.click(); this.renderOrder(); };
       dn.onclick = (ev) => { ev.stopPropagation(); [ord[i + 1], ord[i]] = [ord[i], ord[i + 1]]; Sound.click(); this.renderOrder(); };
       row.querySelector('.meta').append(up, dn);
@@ -277,13 +285,13 @@
 
   // Lista en vivo de lo que la máquina comprueba con las pruebas (no desvela los errores del archivo)
   Prep.prototype.renderCheck = function () {
-    const box = this.panel && this.panel.querySelector('#prepcheck'); if (!box) return;
+    const box = this.side && this.side.querySelector('#prepcheck'); if (!box) return;
     const t = testsOk(this.state);
     const li = (ok, txt) => `<li class="${ok ? 'ok' : 'no'}">${ok ? '✔' : '○'} ${txt}</li>`;
-    box.innerHTML = li(t.cut, t.cut ? 'Ajustes de corte probados (✔ en la prueba)' : 'Ajustes de corte sin probar: haz una «Prueba de corte» que salga ✔')
-      + (t.usesEng ? li(t.eng, t.eng ? 'Ajustes de grabado probados (✔ en la prueba)' : 'Ajustes de grabado sin probar: haz una «Prueba de grabado» que salga ✔')
-        : '<li class="na">– No hay capas de grabado: no hace falta probar el grabado</li>')
-      + '<li class="na">Las capas, el orden y los arreglos del archivo los revisa la máquina al cortar.</li>';
+    box.innerHTML = li(t.cut, t.cut ? 'Corte probado con estos ajustes' : 'Corte sin probar con estos ajustes')
+      + (t.usesEng ? li(t.eng, t.eng ? 'Grabado probado con estos ajustes' : 'Grabado sin probar con estos ajustes')
+        : '<li class="na">– Sin capas de grabado: no hace falta probarlo</li>')
+;
   };
 
   Prep.prototype.meta = function (e) {
@@ -293,9 +301,9 @@
 
   Prep.prototype.props = function (e) {
     const rows = [];
-    rows.push(`Tipo: <b>${e.kind === 'text' ? 'Texto (tipografía «Arial Black»)' : 'Trayecto'}</b>`);
+    if (e.kind === 'text') rows.push(`Tipo: <b>${e.kind === 'text' ? '<span title="Tipografía «Arial Black»" style="text-decoration: underline dotted">Texto</span>' : 'Trayecto'}</b>`);
     if (e.kind === 'text') rows.push('<span class="muted">Un texto guarda solo las letras y el nombre de la tipografía: la forma la pone el ordenador que abre el archivo.</span>');
-    if (e.kind !== 'text') rows.push(`Estado: <b>${e.closed ? 'cerrado' : 'abierto'}</b> · ${e.nodes} nodos`);
+    if (e.kind !== 'text') rows.push(`Trayecto <b>${e.closed ? 'cerrado' : 'abierto'}</b> · ${e.nodes} nodos`);
     if (e.mp && e.kind !== 'text') {
       const bb = G.bboxMP(e.mp);
       rows.push(`Tamaño: <b>${bb.w.toFixed(1)} × ${bb.h.toFixed(1)} mm</b>`);
@@ -303,7 +311,7 @@
       if (thin < 3) rows.push(`Grosor aproximado: <b>${thin.toFixed(1).replace('.', ',')} mm</b>`);
     }
     if (e.lines) { const L = e.lines.reduce((s, l) => s + G.lineLength(l), 0); rows.push(`Longitud: <b>${L.toFixed(0)} mm</b> en ${e.lines.length} tramos`); }
-    if (e.islands) rows.push(`Islas (partes encerradas dentro de otras): <b>${e.islands}</b>${e.bridges ? ' · con puentes' : ''}`);
+    if (e.islands) rows.push(`<span title="Partes encerradas dentro de otras" style="text-decoration: underline dotted">Islas</span>: <b>${e.islands}</b>${e.bridges ? ' · con puentes' : ''}`);
     if (e.mp) {
       const bb = G.bboxMP(e.mp), same = (a, b) => Math.abs(a - b) < 0.05;
       const twin = this.state.elements.find((o) => o !== e && !o.deleted && o.mp && o.kind !== 'text' && (() => { const ob = G.bboxMP(o.mp); return same(ob.x, bb.x) && same(ob.y, bb.y) && same(ob.w, bb.w) && same(ob.h, bb.h) && o.nodes === e.nodes; })());
