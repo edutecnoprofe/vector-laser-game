@@ -249,7 +249,7 @@
       { title: 'Gastar poco: el retal verde', text: 'Cuando colocas piezas aparecen hasta <b style="color:#2f7d55">dos rectángulos verdes</b>: son los trozos grandes que sobran y se pueden guardar para otro trabajo (si miden al menos 15 × 15 mm). Lo demás que queda suelto acaba en la basura.' + EX_LEFT, el: () => q('#stage .canvas-wrap') },
       { title: 'Aprovechamiento', text: 'Aprovechamiento = área de las piezas ÷ plancha gastada (todo lo libre que <b>no</b> queda en los retales verdes). Para subirlo, <b>junta las piezas hacia un lado</b> y <b>gíralas con R</b> para que encajen. Aquí ves el valor en directo y lo que necesitas para cada estrella.', el: () => q('#nest-stats') },
       { title: 'Mover y girar', text: 'Haz clic en una pieza para seleccionarla.<br><kbd>R</kbd>: la gira 90°.<br>Flechas: la mueven 1 mm.<br><kbd>Supr</kbd>: la devuelve a la bandeja.', el: () => q('#stage .toolbar') },
-      { title: 'Si te atascas', text: '<b>💡 Pista</b> enseña durante unos segundos una colocación sencilla. Si la usas, la tercera estrella ya no cuenta: tienes que mejorarla tú. Cuando estés listo, pulsa <b>¡CORTAR!</b>', els: () => btnsWith('Pista', 'CORTAR') },
+      { title: 'Si te atascas', text: 'Mientras mantienes pulsado <b>💡 Pista</b> se ve una colocación sencilla; al soltar, desaparece. Si la usas, la tercera estrella ya no cuenta: tienes que mejorarla tú. Cuando estés listo, pulsa <b>¡CORTAR!</b>', els: () => btnsWith('Pista', 'CORTAR') },
     ],
   };
   function runTutorial(p, force) {

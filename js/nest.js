@@ -112,7 +112,16 @@
     if (this.o.backLabel) { const back = document.createElement('button'); back.textContent = this.o.backLabel; back.onclick = () => { this.destroy(); this.onDone({ back: true }); }; sb.appendChild(back); }
     this.btnCut = document.createElement('button'); this.btnCut.className = 'primary'; this.btnCut.textContent = '▶ ¡CORTAR!';
     this.btnCut.onclick = () => this.cut();
-    if (!this.o.auto) { const hb = this.btnHint = document.createElement('button'); hb.textContent = '💡 Pista'; hb.title = 'Enseña una colocación sencilla durante unos segundos'; hb.onclick = () => this.showHint(); sb.appendChild(hb); }
+    if (!this.o.auto) {
+      // La pista se ve solo mientras se mantiene pulsado el botón (ratón, dedo, Espacio o Intro)
+      const hb = this.btnHint = document.createElement('button'); hb.textContent = '💡 Pista (mantén pulsado)'; hb.title = 'Mantén pulsado para ver una colocación sencilla; al soltar desaparece';
+      hb.addEventListener('pointerdown', (e) => { if (e.button) return; this.showHint(); });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) hb.addEventListener(ev, () => this.hideHint());
+      hb.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); this.showHint(); } });
+      hb.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.hideHint(); } });
+      hb.onclick = (e) => e.preventDefault();
+      sb.appendChild(hb);
+    }
     if (!this.o.auto) sb.appendChild(this.btnCut);
     this.btnFast = document.createElement('button'); this.btnFast.style.display = 'none';
     this.btnFast.onclick = () => { this.speed = this.speed === 1 ? 4 : 1; this.btnFast.textContent = this.speed === 1 ? '⏩ Más rápido' : '▶ Velocidad normal'; };
@@ -127,7 +136,7 @@
     this.keyHandler = (e) => this.key(e);
     window.addEventListener('keydown', this.keyHandler);
   };
-  Nest.prototype.destroy = function () { window.removeEventListener('keydown', this.keyHandler); cancelAnimationFrame(this.raf); clearTimeout(this.doneT); clearTimeout(this.hintT); Sound.buzzStop(); this.dead = true; };
+  Nest.prototype.destroy = function () { window.removeEventListener('keydown', this.keyHandler); cancelAnimationFrame(this.raf); clearTimeout(this.doneT); Sound.buzzStop(); this.dead = true; };
 
   Nest.prototype.pt = function (e) {
     const p = this.svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
@@ -326,14 +335,21 @@
     return best;
   };
   Nest.prototype.showHint = function () {
-    if (this.cutting) return;
+    if (this.cutting || this.hintOn) return;
     const b = this.bestGreedy();
     if (!b) return this.hint('No encuentro una colocación sencilla: prueba a girar las piezas grandes.');
-    this.usedHint = true;
+    this.usedHint = true; this.hintOn = true;
+    this.btnHint.classList.add('on');
     this.gHint.innerHTML = '';
     for (const c of b.pl) el('path', { d: G.pathFromMP(this.pieceMP(c)), fill: 'rgba(232,96,60,0.15)', stroke: '#b9462a', 'stroke-width': 0.5, 'stroke-dasharray': '2 1', 'pointer-events': 'none' }, this.gHint);
-    this.hint(`Pista: así se consigue un ${Math.round(b.u * 100)} %. Las fantasmas azules desaparecen en 6 s. (Con pista, máximo ★★)`);
-    clearTimeout(this.hintT); this.hintT = setTimeout(() => { this.gHint.innerHTML = ''; }, 6000);
+    clearTimeout(this.ht);
+    this.host.querySelector('#nest-hint').textContent = `Pista: así se consigue un ${Math.round(b.u * 100)} %. Suelta el botón para quitarla. (Con pista, máximo ★★)`;
+  };
+  Nest.prototype.hideHint = function () {
+    if (!this.hintOn) return;
+    this.hintOn = false; this.btnHint.classList.remove('on');
+    this.gHint.innerHTML = '';
+    this.host.querySelector('#nest-hint').textContent = '';
   };
 
   Nest.prototype.render = function (light) {

@@ -424,3 +424,4 @@ button.ghost.link { border: none; background: none; text-decoration: underline; 
 .statusbar .hint-line:not(.ops) { position: absolute; left: 12px; bottom: calc(100% + 8px); z-index: 3; max-width: 70%; white-space: normal; overflow: visible; background: #fffaf2; color: var(--ink); border: 2px solid var(--line); border-radius: 12px; padding: 5px 10px; box-shadow: 0 3px 0 var(--relief); font-size: .85rem; pointer-events: none; }
 .statusbar .hint-line:not(.ops):empty { display: none; }
 .prep-panel { gap: 5px; }
+.statusbar button.on { background: #fde2d6; border-color: var(--laser); }
