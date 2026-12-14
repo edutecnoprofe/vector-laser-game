@@ -34,7 +34,7 @@
       const pad = 6;
       if (r) Object.assign(hole.style, { display: 'block', left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
       else Object.assign(hole.style, { display: 'block', left: innerWidth / 2 + 'px', top: innerHeight / 2 + 'px', width: '0px', height: '0px' });
-      bub.innerHTML = `<div class="tut-count">${i + 1} / ${steps.length}</div><h4>${st.title}</h4><p>${st.text}</p>`;
+      bub.innerHTML = `<div class="tut-count">${i + 1} / ${steps.length}</div><div class="tut-face">${window.Portrait ? Portrait.svg('@design', 'happy') : ''}</div><h4>${st.title}</h4><p>${st.text}</p>`;
       const bar = document.createElement('div'); bar.className = 'buttons';
       const skip = document.createElement('button'); skip.textContent = 'Saltar tutorial'; skip.onclick = end;
       const prev = document.createElement('button'); prev.textContent = '← Anterior'; prev.disabled = i === 0; prev.onclick = () => { i--; show(); };

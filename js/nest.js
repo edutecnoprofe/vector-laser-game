@@ -82,7 +82,7 @@
     el('rect', { x: -8, y: -8, width: S.w + 16 + trayW, height: S.h + 16, fill: '#2f3b3b' }, this.svg);
     el('rect', { x: -8, y: -8, width: S.w + 16, height: S.h + 16, fill: 'url(#hc3)' }, this.svg);
     el('rect', { x: 0, y: 0, width: S.w, height: S.h, fill: this.mat.color }, this.svg);
-    for (let i = 0; i < Math.ceil(S.h / 20); i++) el('path', { d: `M0 ${10 + i * 20} Q${S.w / 2} ${4 + i * 20 + (i % 3) * 4} ${S.w} ${14 + i * 20}`, stroke: this.mat.grain, 'stroke-width': 0.8, fill: 'none', opacity: 0.6 }, this.svg);
+    for (let i = 0; i < Math.floor((S.h - 14) / 20) + 1; i++) el('path', { d: `M0 ${10 + i * 20} Q${S.w / 2} ${4 + i * 20 + (i % 3) * 4} ${S.w} ${14 + i * 20}`, stroke: this.mat.grain, 'stroke-width': 0.8, fill: 'none', opacity: 0.6 }, this.svg);
     el('rect', { x: 0, y: 0, width: S.w, height: S.h, fill: 'url(#g10)' }, this.svg);
     for (let x = 0; x <= S.w; x += 50) el('text', { x, y: -2, 'font-size': 3.5, fill: '#cfe0da', 'text-anchor': 'middle' }, this.svg).textContent = x;
     this.gUsed = el('g', {}, this.svg);
@@ -92,7 +92,8 @@
     this.trays = [];
     if (!this.o.auto) {
       const tx = S.w + 12;
-      el('rect', { x: tx, y: 0, width: 76, height: S.h, rx: 4, fill: '#fff8ec', stroke: '#3a2a1c', 'stroke-width': 0.6 }, this.svg);
+      el('rect', { x: tx, y: 1.5, width: 76, height: S.h, rx: 5, fill: '#dcc6a3' }, this.svg);
+      el('rect', { x: tx, y: 0, width: 76, height: S.h, rx: 5, fill: '#fffaf2', stroke: '#e6d3b5', 'stroke-width': 0.8 }, this.svg);
       el('text', { x: tx + 38, y: 8, 'font-size': 5, 'font-weight': 700, fill: '#a0623a', 'text-anchor': 'middle' }, this.svg).textContent = 'Bandeja';
       const slotH = (S.h - 12) / this.types.length;
       this.types.forEach((t, ti) => {
@@ -100,7 +101,7 @@
         const sc = Math.min(60 / t.bw, (slotH - 16) / t.bh, 1.2);
         const g = el('g', { transform: `translate(${tx + 38 - (t.bw * sc) / 2} ${top}) scale(${sc})`, style: 'cursor:grab' }, this.svg);
         el('path', { d: G.pathFromMP(t.base), fill: this.mat.color, stroke: '#7a4a1e', 'stroke-width': 0.6 / sc, 'fill-rule': 'evenodd', 'data-tray': ti }, g);
-        const cnt = el('text', { x: tx + 38, y: top + t.bh * sc + 7, 'font-size': 4.6, fill: '#ffd166', 'text-anchor': 'middle' }, this.svg);
+        const cnt = el('text', { x: tx + 38, y: top + t.bh * sc + 7, 'font-size': 4.6, 'font-weight': 700, fill: '#a0623a', 'text-anchor': 'middle' }, this.svg);
         this.trays.push({ g, cnt });
       });
     }
@@ -111,7 +112,7 @@
     if (this.o.backLabel) { const back = document.createElement('button'); back.textContent = this.o.backLabel; back.onclick = () => { this.destroy(); this.onDone({ back: true }); }; sb.appendChild(back); }
     this.btnCut = document.createElement('button'); this.btnCut.className = 'primary'; this.btnCut.textContent = '▶ ¡CORTAR!';
     this.btnCut.onclick = () => this.cut();
-    if (!this.o.auto) { const hb = document.createElement('button'); hb.textContent = '💡 Pista'; hb.title = 'Enseña una colocación sencilla durante unos segundos'; hb.onclick = () => this.showHint(); sb.appendChild(hb); }
+    if (!this.o.auto) { const hb = this.btnHint = document.createElement('button'); hb.textContent = '💡 Pista'; hb.title = 'Enseña una colocación sencilla durante unos segundos'; hb.onclick = () => this.showHint(); sb.appendChild(hb); }
     if (!this.o.auto) sb.appendChild(this.btnCut);
     this.btnFast = document.createElement('button'); this.btnFast.style.display = 'none';
     this.btnFast.onclick = () => { this.speed = this.speed === 1 ? 4 : 1; this.btnFast.textContent = this.speed === 1 ? '⏩ Más rápido' : '▶ Velocidad normal'; };
@@ -330,7 +331,7 @@
     if (!b) return this.hint('No encuentro una colocación sencilla: prueba a girar las piezas grandes.');
     this.usedHint = true;
     this.gHint.innerHTML = '';
-    for (const c of b.pl) el('path', { d: G.pathFromMP(this.pieceMP(c)), fill: 'rgba(120,200,255,0.18)', stroke: '#7cc4ff', 'stroke-width': 0.5, 'stroke-dasharray': '2 1', 'pointer-events': 'none' }, this.gHint);
+    for (const c of b.pl) el('path', { d: G.pathFromMP(this.pieceMP(c)), fill: 'rgba(232,96,60,0.15)', stroke: '#b9462a', 'stroke-width': 0.5, 'stroke-dasharray': '2 1', 'pointer-events': 'none' }, this.gHint);
     this.hint(`Pista: así se consigue un ${Math.round(b.u * 100)} %. Las fantasmas azules desaparecen en 6 s. (Con pista, máximo ★★)`);
     clearTimeout(this.hintT); this.hintT = setTimeout(() => { this.gHint.innerHTML = ''; }, 6000);
   };
@@ -340,7 +341,7 @@
     this.gUsed.innerHTML = '';
     const S = this.sheet, live = !this.o.auto;
     if (this.state.used.length) {
-      if (live) el('path', { d: G.pathFromMP(this.state.used), fill: 'none', stroke: 'rgba(255,209,102,0.35)', 'stroke-width': MIN_GAP * 2, 'stroke-linejoin': 'round' }, this.gUsed);
+      if (live) el('path', { d: G.pathFromMP(this.state.used), fill: 'none', stroke: 'rgba(242,165,22,0.3)', 'stroke-width': MIN_GAP * 2, 'stroke-linejoin': 'round' }, this.gUsed);
       el('path', { d: G.pathFromMP(this.state.used), fill: '#3d4a4a', stroke: this.mat.edge, 'stroke-width': 0.6 }, this.gUsed);
       el('path', { d: G.pathFromMP(this.state.used), fill: 'url(#hc3)' }, this.gUsed);
     }
@@ -351,7 +352,7 @@
     if (live && !light && this.state.copies.length) {
       const Ls = this.leftovers(); this.lastLeft = Ls;
       Ls.forEach((L, i) => {
-        el('rect', { x: L.x + 0.3, y: L.y + 0.3, width: L.w - 0.6, height: L.h - 0.6, fill: 'rgba(67,170,139,0.14)', stroke: '#2f9e6e', 'stroke-width': 0.6, 'stroke-dasharray': '3 1.5', 'pointer-events': 'none' }, g);
+        el('rect', { x: L.x + 0.3, y: L.y + 0.3, width: L.w - 0.6, height: L.h - 0.6, fill: 'rgba(47,138,90,0.08)', stroke: '#2f7d55', 'stroke-width': 0.6, 'stroke-dasharray': '3 1.5', 'pointer-events': 'none' }, g);
         el('text', { x: L.x + L.w / 2, y: L.y + L.h / 2, 'font-size': Math.min(7, L.w / 11, L.h / 3), fill: '#1f6e4c', 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'pointer-events': 'none', 'font-weight': 700 }, g).textContent = `Retal ${i + 1}: ${L.w} × ${L.h} mm`;
       });
     }
@@ -359,7 +360,8 @@
       const mp = an.mps[this.state.copies.indexOf(c)], sel = c.id === this.selId, isBad = an.bad.has(c.id), isWarn = !!an.warn[c.id];
       const d = G.pathFromMP(mp);
       if (live) el('path', { d, fill: 'none', stroke: isWarn || isBad ? 'rgba(230,57,70,0.55)' : 'rgba(224,176,64,0.7)', 'stroke-width': MIN_GAP, 'stroke-linejoin': 'round', 'pointer-events': 'none' }, g);
-      el('path', { d, fill: isBad ? 'rgba(230,57,70,0.45)' : isWarn ? 'rgba(244,162,89,0.55)' : 'rgba(255,255,255,0.35)', stroke: isBad ? '#e63946' : sel ? '#f4a259' : isWarn ? '#e76f51' : '#7a4a1e', 'stroke-width': sel ? 0.8 : 0.45, 'fill-rule': 'evenodd', 'data-copy': c.id, style: this.o.auto ? '' : 'cursor:move' }, g);
+      if (!isBad) el('path', { d, fill: 'rgba(58,42,28,0.25)', 'fill-rule': 'evenodd', transform: 'translate(0.8 1.2)', 'pointer-events': 'none' }, g);
+      el('path', { d, fill: isBad ? 'rgba(230,57,70,0.45)' : isWarn ? 'rgba(244,162,89,0.55)' : '#e9c99a', stroke: isBad ? '#e63946' : sel ? '#e8603c' : isWarn ? '#e76f51' : '#3a2a1c', 'stroke-width': sel ? 0.9 : 0.6, 'fill-rule': 'evenodd', 'data-copy': c.id, style: this.o.auto ? '' : 'cursor:move' }, g);
     }
     if (live) for (const k of an.pairs) {
       el('line', { x1: k.p[0], y1: k.p[1], x2: k.q[0], y2: k.q[1], stroke: '#e63946', 'stroke-width': 0.6, 'pointer-events': 'none' }, g);
@@ -367,14 +369,14 @@
     }
     this.trays.forEach((tr, ti) => {
       const left = this.types[ti].count - this.placed(ti);
-      tr.cnt.textContent = left ? `Quedan ${left}` : '✔';
+      tr.cnt.textContent = left ? `Quedan ${left}` : '✔ Todo colocado'; tr.cnt.setAttribute('fill', left ? '#a0623a' : '#2f7d55');
       tr.g.style.opacity = left ? 1 : 0.3;
     });
     const nWarn = Object.keys(an.warn).length;
     if (!light) {
       const u = this.utilization();
       const goal = this.o.goal ? ` <span class="muted">(★ ${Math.round(this.o.goal[0] * 100)} % · ★ ${Math.round(this.o.goal[1] * 100)} %)</span>` : '';
-      const sep = !this.state.copies.length ? '' : an.bad.size ? ' · <b style="color:#ff7b84">✖ piezas encima de otras o fuera</b>' : nWarn ? ` · <b style="color:#f4a259">⚠ ${nWarn} pieza${nWarn > 1 ? 's' : ''} sin separación suficiente</b>` : ' · <b style="color:#7ddba3">✔ separación correcta</b>';
+      const sep = !this.state.copies.length ? '' : an.bad.size ? ' · <b style="color:#c63b3b">✖ piezas encima de otras o fuera</b>' : nWarn ? ` · <b style="color:#9a5f10">⚠ ${nWarn} pieza${nWarn > 1 ? 's' : ''} sin separación suficiente</b>` : ' · <b style="color:#2f7d55">✔ separación correcta</b>';
       this.host.querySelector('#nest-stats').innerHTML = `Colocadas <b>${this.state.copies.length}/${this.total}</b> · Aprovechamiento <b>${Math.round(u * 100)} %</b>${goal}${sep}`;
       const left = this.total - this.state.copies.length;
       this.btnCut.disabled = left > 0 || an.bad.size > 0;
@@ -440,14 +442,15 @@
     const head = this.makeHead();
     if (this.led) { this.led.textContent = 'Trabajando…'; this.led.classList.add('busy'); }
     this.speed = 1;
-    this.btnFast.style.display = ''; this.btnFast.textContent = '⏩ Más rápido'; 
+    this.btnFast.style.display = ''; this.btnFast.textContent = '⏩ Más rápido';
+    this.btnCut.style.display = 'none'; if (this.btnHint) this.btnHint.style.display = 'none';
     let simT = 0, last = performance.now();
     let idx = 0, acc = 0, current = null;
     const en = ev.energy, ee = ev.engrave || { faint: false, dark: false };
     const look = { cut: en.char ? '#1a0d05' : '#3a2210', cutW: en.char ? 0.9 : 0.35, through: en.through, eng: ee.faint ? 'rgba(106,63,27,0.25)' : ee.dark ? '#24140a' : '#6a3f1b', fill: ee.faint ? 'rgba(59,36,18,0.25)' : ee.dark ? '#1c0f06' : '#3b2412' };
     Sound.buzzStart();
     const fireAt = en.fire || (ee.fire && jobs.some((j) => !isCutLayer(j.layer))) ? 0.35 : 2;
-    const finish = () => { Sound.buzzStop(); this.btnFast.style.display = 'none'; this.finishCut(ev, per, groups, head); };
+    const finish = () => { Sound.buzzStop(); this.btnFast.style.display = 'none'; if (!this.o.auto) this.btnCut.style.display = ''; if (this.btnHint) this.btnHint.style.display = ''; this.finishCut(ev, per, groups, head); };
     const step = (now) => {
       if (this.dead) return;
       simT += (now - last) * this.speed; last = now;
@@ -455,13 +458,13 @@
       const target = prog * T;
       while (idx < jobs.length && acc + jobs[idx].t <= target) {
         const j = jobs[idx];
-        if (!current || current.job !== j) this.drawJob(j, 1, look); else this.updateJob(current, 1, head);
+        if (!current || current.job !== j) this.drawJob(j, 1, look); else { this.updateJob(current, 1, head); this.unglow(current.node); }
         this.jobDone(j);
         acc += j.t; idx++; current = null;
       }
       if (idx < jobs.length) {
         const j = jobs[idx];
-        if (!current || current.job !== j) current = { job: j, node: this.drawJob(j, 0, look) };
+        if (!current || current.job !== j) { current = { job: j, node: this.drawJob(j, 0, look) }; this.glow(current.node); }
         this.updateJob(current, (target - acc) / j.t, head);
       }
       if (prog >= fireAt) { this.fire(); finish(); return; }
@@ -522,6 +525,15 @@
     const w = isCut ? (j.dup ? 1.1 : look.cutW) : 0.4;
     return el('path', { d: G.pathFromLine(j.line), fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-dasharray': `${j.len} ${j.len}`, 'stroke-dashoffset': done ? 0 : j.len }, j.g);
   };
+  // Trazo «encendido» mientras el haz pasa por él
+  Nest.prototype.glow = function (n) {
+    if (!n || n.tagName !== 'path' || n._rect) return;
+    n._stroke = n.getAttribute('stroke'); n.setAttribute('stroke', '#ff8a3c'); n.style.filter = 'drop-shadow(0 0 1.2px #ff5a4e)';
+  };
+  Nest.prototype.unglow = function (n) {
+    if (!n || !n._stroke) return;
+    n.setAttribute('stroke', n._stroke); n.style.filter = '';
+  };
   Nest.prototype.updateJob = function (cur, part, head) {
     const j = cur.job, n = cur.node;
     part = Math.max(0, Math.min(1, part));
@@ -559,32 +571,38 @@
   Nest.prototype.makeHead = function () {
     const S = this.sheet, ink = '#3a2a1c';
     const g = el('g', { 'pointer-events': 'none' }, this.svg);
+    // raíles del eje Y, a los lados de la plancha
+    for (const rx of [-7.5, S.w + 4.5]) el('rect', { x: rx, y: -8, width: 3, height: S.h + 16, rx: 1.5, fill: '#f6f0e4', stroke: ink, 'stroke-width': 0.5 }, g);
     const gantry = el('g', {}, g);
-    el('rect', { x: -7, y: 2.2, width: S.w + 14, height: 2.2, fill: '#000', opacity: 0.18 }, gantry);
-    el('rect', { x: -7, y: -3, width: S.w + 14, height: 6, rx: 3, fill: '#f6f0e4', stroke: ink, 'stroke-width': 0.6 }, gantry);
-    el('line', { x1: -5, y1: 0, x2: S.w + 5, y2: 0, stroke: '#c9bfae', 'stroke-width': 0.8 }, gantry);
+    el('rect', { x: -6, y: 2.4, width: S.w + 12, height: 2.2, fill: '#000', opacity: 0.2 }, gantry);
+    el('rect', { x: -6, y: -2.6, width: S.w + 12, height: 5.2, rx: 2.6, fill: '#f6f0e4', stroke: ink, 'stroke-width': 0.6 }, gantry);
+    el('line', { x1: -4, y1: 0, x2: S.w + 4, y2: 0, stroke: '#c9bfae', 'stroke-width': 0.7 }, gantry);
+    // patines que abrazan los raíles
+    for (const px of [-9, S.w + 3]) el('rect', { x: px, y: -4.5, width: 6, height: 9, rx: 1.6, fill: '#e6d3b5', stroke: ink, 'stroke-width': 0.6 }, gantry);
     const car = el('g', {}, gantry);
-    el('circle', { r: 6, fill: 'url(#lg)', opacity: 0.9 }, car);
-    el('rect', { x: -5.5, y: -6.5, width: 11, height: 10, rx: 2.4, fill: '#e8603c', stroke: ink, 'stroke-width': 0.6 }, car);
-    el('circle', { cx: -2.4, cy: -3.8, r: 0.9, fill: '#fff' }, car);
-    el('circle', { r: 1.1, fill: '#fff' }, car);
-    const sparks = el('g', { stroke: '#ffd27a', 'stroke-width': 0.35, 'stroke-linecap': 'round' }, car);
+    el('rect', { x: -6, y: -7, width: 12, height: 12, rx: 3, fill: '#e8603c', stroke: ink, 'stroke-width': 0.6 }, car);
+    el('rect', { x: -4, y: -5.6, width: 5, height: 1.4, rx: 0.7, fill: '#fff', opacity: 0.8 }, car);
+    el('circle', { r: 3.2, fill: ink }, car);
+    el('circle', { r: 1.2, fill: '#ff5a4e' }, car);
+    // el haz, por encima del cabezal
+    const beam = el('circle', { r: 4.5, fill: 'url(#lg)', class: 'flame', style: 'mix-blend-mode: screen' }, car);
+    const sparks = el('g', { stroke: '#ffd27a', 'stroke-width': 0.4, 'stroke-linecap': 'round' }, car);
     let x = 0, y = -4;
     const place = () => {
       gantry.setAttribute('transform', `translate(0 ${y})`);
       car.setAttribute('transform', `translate(${x} 0)`);
       sparks.innerHTML = '';
-      for (let i = 0; i < 4; i++) {
-        const a = Math.random() * Math.PI * 2, L = 1.5 + Math.random() * 2.5;
-        el('line', { x1: 0, y1: 0, x2: Math.cos(a) * L, y2: Math.sin(a) * L }, sparks);
+      for (let i = 0; i < 5; i++) {
+        const a = Math.random() * Math.PI * 2, L = 3 + Math.random() * 4;
+        el('line', { x1: Math.cos(a) * 1.2, y1: Math.sin(a) * 1.2, x2: Math.cos(a) * L, y2: Math.sin(a) * L }, sparks);
       }
     };
     place();
     return {
       setAttribute: (k, v) => { if (k === 'cx') x = +v; else if (k === 'cy') y = +v; place(); },
       remove: () => {
-        // al terminar, el pórtico vuelve a su sitio (arriba a la izquierda) sin haz
-        sparks.remove(); car.firstChild.remove(); car.lastChild.remove();
+        // al terminar, se apaga el haz y el pórtico vuelve a su sitio (arriba a la izquierda)
+        sparks.remove(); beam.remove();
         const x0 = x, y0 = y, t0 = performance.now();
         const back = (now) => {
           const k = Math.min(1, (now - t0) / 700), e = k * k * (3 - 2 * k);

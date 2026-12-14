@@ -34,7 +34,7 @@
     tb.className = 'toolbar';
     const btn = (label, title, fn, cls = '') => { const b = document.createElement('button'); b.textContent = label; b.title = title; b.className = cls; b.onclick = () => { Sound.click(); fn(); }; tb.appendChild(b); return b; };
     const sep = () => { const s = document.createElement('div'); s.className = 'sep'; tb.appendChild(s); };
-    this.btnSel = btn('↖ Seleccionar', 'Selector (S)', () => this.setNodeMode(false), 'on');
+    this.btnSel = btn('↖ Selector', 'Selector (S)', () => this.setNodeMode(false), 'on');
     if (t.includes('nodes')) this.btnNodes = btn('◇ Nodos', 'Editar nodos (N). Arrastra un nodo o el punto medio de un segmento para curvarlo', () => this.setNodeMode(true));
     sep();
     for (const k of ['rect', 'ellipse', 'polygon']) if (t.includes(k)) btn('+ ' + TOOL_LABEL[k], 'Añadir ' + TOOL_LABEL[k].toLowerCase(), () => this.add(k));
@@ -47,21 +47,21 @@
     this.opBtns = {};
     for (const k of ['union', 'difference', 'intersection']) if (t.includes(k)) this.opBtns[k] = btn(OP_LABEL[k], `${OP_LABEL[k]} (${OP_KEY[k]})`, () => this.op(k));
     sep();
-    btn('Subir', 'Subir al frente (Re Pág)', () => this.raise(1));
-    btn('Bajar', 'Bajar al fondo (Av Pág)', () => this.raise(-1));
+    btn('⤒', 'Subir al frente (Re Pág)', () => this.raise(1));
+    btn('⤓', 'Bajar al fondo (Av Pág)', () => this.raise(-1));
     btn('⟳ 15°', 'Girar 15° (R)', () => this.rotate(15));
     btn('Duplicar', 'Duplicar (Ctrl D)', () => this.duplicate());
     btn('Centrar', 'Alinear los centros de lo seleccionado con el objeto más grande', () => this.alignCenters());
     btn('Borrar', 'Borrar (Supr)', () => this.remove());
     btn('↶', 'Deshacer (Ctrl Z)', () => this.undo());
-    sep();
     this.inputs = {};
+    const coords = document.createElement('span'); coords.className = 'coords'; coords.title = 'Posición y tamaño de lo seleccionado, en mm';
     for (const k of ['X', 'Y', 'An', 'Al']) {
       const lab = document.createElement('label'); lab.textContent = k;
       const i = document.createElement('input'); i.type = 'number'; i.step = '0.5';
-      i.onchange = () => this.applyBox(); lab.appendChild(i); tb.appendChild(lab); this.inputs[k] = i;
+      i.onchange = () => this.applyBox(); lab.appendChild(i); coords.appendChild(lab); this.inputs[k] = i;
     }
-    const mm = document.createElement('label'); mm.textContent = 'mm'; tb.appendChild(mm);
+    const mm = document.createElement('label'); mm.textContent = 'mm'; coords.appendChild(mm);
     this.host.appendChild(tb);
 
     const wrap = document.createElement('div'); wrap.className = 'canvas-wrap';
@@ -69,26 +69,27 @@
     wrap.appendChild(this.svg); this.host.appendChild(wrap);
     const defs = el('defs', {}, this.svg);
     const pat = el('pattern', { id: 'grid5', width: 5, height: 5, patternUnits: 'userSpaceOnUse' }, defs);
-    el('path', { d: 'M5 0 L0 0 0 5', fill: 'none', stroke: '#d9dde6', 'stroke-width': 0.1 }, pat);
-    el('rect', { x: 0, y: 0, width: VB.w, height: VB.h, fill: '#fbfbfd' }, this.svg);
+    el('path', { d: 'M5 0 L0 0 0 5', fill: 'none', stroke: '#ecdcc0', 'stroke-width': 0.1 }, pat);
+    el('rect', { x: 0, y: 0, width: VB.w, height: VB.h, fill: '#fffaf2' }, this.svg);
     el('rect', { x: 0, y: 0, width: VB.w, height: VB.h, fill: 'url(#grid5)' }, this.svg);
-    for (let x = 0; x <= VB.w; x += 10) el('text', { x, y: -0.8, 'font-size': 2, fill: '#8a93a6', 'text-anchor': 'middle' }, this.svg).textContent = x;
-    for (let y = 10; y <= VB.h; y += 10) el('text', { x: -0.8, y: y + 0.6, 'font-size': 2, fill: '#8a93a6', 'text-anchor': 'end' }, this.svg).textContent = y;
+    for (let x = 0; x <= VB.w; x += 10) el('text', { x, y: -0.8, 'font-size': 2, fill: '#6f5843', 'text-anchor': 'middle' }, this.svg).textContent = x;
+    for (let y = 10; y <= VB.h; y += 10) el('text', { x: -0.8, y: y + 0.6, 'font-size': 2, fill: '#6f5843', 'text-anchor': 'end' }, this.svg).textContent = y;
     el('path', { d: G.pathFromMP(this.targetMP), fill: 'rgba(244,162,89,0.13)', stroke: '#e07a2f', 'stroke-width': 0.35, 'stroke-dasharray': '1.2 0.8', 'fill-rule': 'evenodd', 'pointer-events': 'none' }, this.svg);
     this.gShapes = el('g', {}, this.svg);
     this.gUI = el('g', {}, this.svg);
 
     const sb = document.createElement('div'); sb.className = 'statusbar';
-    sb.innerHTML = '<b>Coincidencia con el boceto</b><div class="meter"><div></div><span class="mark" style="left:90%"></span></div><span class="pct">0 %</span><span class="hint-line"></span><span class="spacer"></span>';
+    sb.innerHTML = '<b title="Coincidencia con el boceto">Coincidencia</b><div class="meter"><div></div><span class="mark" style="left:90%"></span></div><span class="pct">0 %</span><span class="hint-line"></span><span class="spacer"></span>';
     this.meter = sb.querySelector('.meter > div');
-    if (this.level.par) { this.opsLabel = document.createElement('span'); this.opsLabel.className = 'hint-line'; this.opsLabel.textContent = `Operaciones: ${this.state.ops || 0} (par ${this.level.par})`; sb.insertBefore(this.opsLabel, sb.querySelector('.hint-line')); } this.pct = sb.querySelector('.pct'); this.hint = sb.querySelector('.hint-line');
+    if (this.level.par) { this.opsLabel = document.createElement('span'); this.opsLabel.className = 'hint-line ops'; this.opsLabel.textContent = `Operaciones: ${this.state.ops || 0} (par ${this.level.par})`; sb.insertBefore(this.opsLabel, sb.querySelector('.hint-line')); } this.pct = sb.querySelector('.pct'); this.hint = sb.querySelector('.hint-line');
+    sb.insertBefore(coords, sb.querySelector('.spacer'));
     this.btnDone = document.createElement('button'); this.btnDone.className = 'primary'; this.btnDone.textContent = this.opts.doneLabel || 'Enviar a preparar →';
     this.btnDone.onclick = () => this.finish();
     sb.appendChild(this.btnDone);
     this.host.appendChild(sb);
 
     this.side.innerHTML = `<div class="side-box"><h4>Tu tarea</h4><div class="muted">${this.opts.task || 'Reproduce el boceto naranja con formas y operaciones de trayecto. El ★ de diseño llega al 90 % de coincidencia.'}</div>${lv.hint ? `<details><summary class="muted" style="cursor:pointer">Pista</summary><div class="muted">${lv.hint}</div></details>` : ''}</div>
-      <div class="side-box keys"><b>Atajos (como en Inkscape)</b><ul class="keylist">${[
+      <details class="side-box keys"><summary><b>Atajos de teclado (como en Inkscape)</b></summary><ul class="keylist">${[
         ['Arrastrar', 'mover'],
         ['Esquinas', 'escalar'],
         ['<kbd>Mayús</kbd> + esquina', 'escalar sin deformar'],
@@ -107,7 +108,7 @@
         ['<kbd>Ctrl</kbd> <kbd>Z</kbd>', 'deshacer'],
         t.includes('nodes') && ['<kbd>N</kbd>', 'herramienta de nodos'],
         t.includes('nodes') && ['<kbd>S</kbd>', 'selector'],
-      ].filter(Boolean).map(([k, d]) => `<li><span>${k}</span><span>${d}</span></li>`).join('')}</ul></div>`;
+      ].filter(Boolean).map(([k, d]) => `<li><span>${k}</span><span>${d}</span></li>`).join('')}</ul></details>`;
 
     this.svg.addEventListener('pointerdown', (e) => this.down(e));
     this.svg.addEventListener('pointermove', (e) => this.move(e));
@@ -353,14 +354,14 @@
     const g = this.gShapes; g.innerHTML = '';
     for (const s of this.state.shapes) {
       const on = this.sel.has(s.id);
-      el('path', { d: G.pathFromPolys(s.polys), 'fill-rule': 'evenodd', fill: on ? 'rgba(80,110,200,0.35)' : 'rgba(60,70,90,0.28)', stroke: on ? '#2b4cc4' : '#2a2f3d', 'stroke-width': 0.35, 'data-shape': s.id, style: 'cursor:move' }, g);
+      el('path', { d: G.pathFromPolys(s.polys), 'fill-rule': 'evenodd', fill: on ? 'rgba(232,96,60,0.22)' : 'rgba(58,42,28,0.16)', stroke: on ? '#b9462a' : '#3a2a1c', 'stroke-width': 0.35, 'data-shape': s.id, style: 'cursor:move' }, g);
     }
     const ui = this.gUI; ui.innerHTML = '';
     const b = this.selBox();
     if (b && !this.nodeMode) {
-      el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, fill: 'none', stroke: '#2b4cc4', 'stroke-width': 0.25, 'stroke-dasharray': '1 0.7', 'pointer-events': 'none' }, ui);
+      el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, fill: 'none', stroke: '#b9462a', 'stroke-width': 0.25, 'stroke-dasharray': '1 0.7', 'pointer-events': 'none' }, ui);
       for (const [c, x, y] of [['tl', b.x, b.y], ['tr', b.x + b.w, b.y], ['bl', b.x, b.y + b.h], ['br', b.x + b.w, b.y + b.h]]) {
-        el('rect', { x: x - 1.2, y: y - 1.2, width: 2.4, height: 2.4, fill: '#fff', stroke: '#2b4cc4', 'stroke-width': 0.3, 'data-handle': c, style: `cursor:${c === 'tl' || c === 'br' ? 'nwse' : 'nesw'}-resize` }, ui);
+        el('rect', { x: x - 1.2, y: y - 1.2, width: 2.4, height: 2.4, fill: '#fff', stroke: '#b9462a', 'stroke-width': 0.3, 'data-handle': c, style: `cursor:${c === 'tl' || c === 'br' ? 'nwse' : 'nesw'}-resize` }, ui);
       }
     }
     if (this.nodeMode) {
@@ -371,9 +372,9 @@
           const nb = ring[(ni + 1) % ring.length];
           const mx = n.c ? 0.25 * n.x + 0.5 * n.c.x + 0.25 * nb.x : (n.x + nb.x) / 2;
           const my = n.c ? 0.25 * n.y + 0.5 * n.c.y + 0.25 * nb.y : (n.y + nb.y) / 2;
-          if (n.c) el('path', { d: `M${n.x},${n.y} L${n.c.x},${n.c.y} L${nb.x},${nb.y}`, stroke: '#8a93a6', 'stroke-width': 0.15, fill: 'none', 'pointer-events': 'none' }, ui);
+          if (n.c) el('path', { d: `M${n.x},${n.y} L${n.c.x},${n.c.y} L${nb.x},${nb.y}`, stroke: '#a08a70', 'stroke-width': 0.15, fill: 'none', 'pointer-events': 'none' }, ui);
           el('circle', { cx: mx, cy: my, r: 0.9, fill: '#fff', stroke: '#e07a2f', 'stroke-width': 0.3, 'data-mid': `${pi},${ri},${ni}`, style: 'cursor:grab' }, ui);
-          el('rect', { x: n.x - 1, y: n.y - 1, width: 2, height: 2, fill: '#cfe0ff', stroke: '#2b4cc4', 'stroke-width': 0.3, 'data-node': `${pi},${ri},${ni}`, style: 'cursor:move', transform: `rotate(45 ${n.x} ${n.y})` }, ui);
+          el('rect', { x: n.x - 1, y: n.y - 1, width: 2, height: 2, fill: '#fde2d6', stroke: '#b9462a', 'stroke-width': 0.3, 'data-node': `${pi},${ri},${ni}`, style: 'cursor:move', transform: `rotate(45 ${n.x} ${n.y})` }, ui);
         })));
       }
     }

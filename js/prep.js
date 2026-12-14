@@ -111,8 +111,8 @@
       <div class="side-box"><h4>Trayectos del archivo</h4><div class="objlist" id="objlist"></div></div>
       <div class="side-box"><h4 id="sel-title">Nada seleccionado</h4><div class="props" id="props"></div>
         <div class="layerbtns" id="layerbtns">
-          <button data-l="cutOut" class="cutOut"><b>CE</b> Corte exterior</button><button data-l="cutIn" class="cutIn"><b>CI</b> Corte interior</button>
-          <button data-l="line" class="line"><b>GL</b> Grabado línea</button><button data-l="fill" class="fill"><b>GR</b> Grabado relleno</button>
+          <button data-l="cutOut" class="cutOut"><span class="sw cutOut"></span> Corte exterior</button><button data-l="cutIn" class="cutIn"><span class="sw cutIn"></span> Corte interior</button>
+          <button data-l="line" class="line"><span class="sw line"></span> Grabado línea</button><button data-l="fill" class="fill"><span class="sw fill"></span> Grabado relleno</button>
         </div>
         <div class="layerbtns fixbtns" id="fixbtns">
           <button data-l="none" title="Quita el trayecto de cualquier capa: la máquina se lo salta">Sin procesar</button>
@@ -246,12 +246,12 @@
     const vis = this.state.elements.filter((e) => !e.deleted);
     for (const e of vis) {
       const sel = e.id === this.selId;
-      const stroke = e.layer ? COLOR[e.layer] : '#5b5f6b';
+      const stroke = e.layer ? COLOR[e.layer] : '#8a7258';
       const common = { 'data-el': e.id, style: 'cursor:pointer' };
       if (e.kind === 'text') {
         const t = el('text', Object.assign({ x: e.box.x, y: e.box.y + e.box.cell * 7, 'font-size': e.box.cell * 8, 'font-family': 'Arial Black, Arial, sans-serif', 'font-weight': 900, fill: e.layer === 'fill' ? '#111' : 'none', stroke: e.layer === 'fill' ? 'none' : stroke, 'stroke-width': 0.3, textLength: BlockFont.textWidth(e.text, e.box.cell), lengthAdjust: 'spacingAndGlyphs' }, common), g);
         t.textContent = e.text;
-        if (sel) { const bb = { x: e.box.x - 1, y: e.box.y - 1, w: BlockFont.textWidth(e.text, e.box.cell) + 2, h: e.box.cell * 7 + 2 }; el('rect', { x: bb.x, y: bb.y, width: bb.w, height: bb.h, fill: 'none', stroke: '#f4a259', 'stroke-width': 0.4, 'stroke-dasharray': '1 0.6', 'pointer-events': 'none' }, g); }
+        if (sel) { const bb = { x: e.box.x - 1, y: e.box.y - 1, w: BlockFont.textWidth(e.text, e.box.cell) + 2, h: e.box.cell * 7 + 2 }; el('rect', { x: bb.x, y: bb.y, width: bb.w, height: bb.h, fill: 'none', stroke: '#e8603c', 'stroke-width': 0.4, 'stroke-dasharray': '1 0.6', 'pointer-events': 'none' }, g); }
         continue;
       }
       let d;
@@ -260,7 +260,7 @@
       const fill = e.layer === 'fill' && (e.closed || !e.lines) ? '#111' : 'transparent';
       const attrs = Object.assign({ d, fill, 'fill-rule': 'evenodd', stroke: e.layer === 'fill' ? '#111' : stroke, 'stroke-width': e.layer ? 0.45 : 0.35, 'stroke-dasharray': !e.layer ? '1.2 0.8' : e.bridges ? '5 1.2' : e.layer === 'cutIn' ? '2.4 0.7' : 'none' }, common);
       el('path', attrs, g);
-      if (sel) el('path', { d, fill: 'none', stroke: '#ff6a2b', 'stroke-width': 1.4, opacity: 0.45, 'pointer-events': 'none' }, g);
+      if (sel) el('path', { d, fill: 'none', stroke: '#e8603c', 'stroke-width': 1.4, opacity: 0.45, 'pointer-events': 'none' }, g);
       // zona de clic más gruesa para trayectos finos
       el('path', Object.assign({ d, fill: 'none', stroke: 'transparent', 'stroke-width': 2.5 }, common), g);
     }
@@ -314,7 +314,7 @@
     if (e.mp) {
       const bb = G.bboxMP(e.mp), same = (a, b) => Math.abs(a - b) < 0.05;
       const twin = this.state.elements.find((o) => o !== e && !o.deleted && o.mp && o.kind !== 'text' && (() => { const ob = G.bboxMP(o.mp); return same(ob.x, bb.x) && same(ob.y, bb.y) && same(ob.w, bb.w) && same(ob.h, bb.h) && o.nodes === e.nodes; })());
-      if (twin) rows.push(`<span style="color:#f4a259" title="Ocupa exactamente el mismo sitio: es una copia encima">⚠ Encima de «${twin.name}»</span>`);
+      if (twin) rows.push(`<span style="color:#9a5f10" title="Ocupa exactamente el mismo sitio: es una copia encima">⚠ Encima de «${twin.name}»</span>`);
     }
     return rows.join('<br>');
   };

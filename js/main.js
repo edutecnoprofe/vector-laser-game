@@ -23,13 +23,13 @@
     design: '<svg class="mode-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 38 C14 12 30 10 40 16"/><path d="M30 8 L40 16 L34 26" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="5" y="35" width="6" height="6" fill="currentColor"/><rect x="37" y="13" width="6" height="6" fill="currentColor"/><circle cx="30" cy="8" r="2.5"/><circle cx="34" cy="26" r="2.5"/></svg>',
     prep: '<svg class="mode-svg" viewBox="0 0 48 48" fill="none" stroke-width="2.6" stroke-linejoin="round"><path d="M24 6 L42 15 L24 24 L6 15 Z" stroke="#2f80ed"/><path d="M6 24 L24 33 L42 24" stroke="#c43be0" stroke-dasharray="5 2.5"/><path d="M6 33 L24 42 L42 33" stroke="#e63946"/></svg>',
     nest: '<svg class="mode-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4" y="6" width="40" height="36" rx="2" stroke-opacity=".5"/><rect x="9" y="11" width="14" height="12" fill="currentColor" fill-opacity=".35"/><circle cx="34" cy="17" r="6" fill="currentColor" fill-opacity=".35"/><path d="M9 37 L18 27 L27 37 Z" fill="currentColor" fill-opacity=".35"/><rect x="30" y="27" width="9" height="10" fill="currentColor" fill-opacity=".35"/></svg>',
-    full: '<svg class="mode-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="5" y="10" width="38" height="28" rx="3"/><path d="M5 18 H43"/><path d="M14 18 V26" stroke="#ff6a2b"/><circle cx="14" cy="28" r="2.4" fill="#ff6a2b" stroke="none"/><rect x="10" y="31" width="28" height="3" fill="#d8b27a" stroke="none"/></svg>',
+    full: '<svg class="mode-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="5" y="10" width="38" height="28" rx="3"/><path d="M5 18 H43"/><path d="M14 18 V26" stroke="#e8603c"/><circle cx="14" cy="28" r="2.4" fill="#e8603c" stroke="none"/><rect x="10" y="31" width="28" height="3" fill="#d8b27a" stroke="none"/></svg>',
   };
   const MODES = {
-    design: { title: 'Minijuego 1 · Diseño vectorial', short: 'Diseño vectorial', icon: 'design', color: '#ff6a2b', soft: 'Inkscape', desc: 'Reproduce bocetos con formas, Unión, Diferencia, Intersección y nodos. Cuantas menos operaciones, mejor.', list: () => DESIGN_CHALLENGES },
-    prep: { title: 'Minijuego 2 · Preparar, grabar y cortar', short: 'Grabar y cortar', icon: 'prep', color: '#e63946', soft: 'Falcon Design', desc: 'Llegan archivos de clientes. Asigna capas, arregla errores, ordena grabados y cortes y ajusta la energía.', list: () => PREP_CHALLENGES.map((p) => Object.assign({}, ORDERS[p.order], { id: 'p-' + p.order, prep: p, copies: p.copies, duplicateContour: !!p.dup })) },
-    nest: { title: 'Minijuego 3 · Aprovechar la plancha', short: 'Aprovechar material', icon: 'nest', color: '#d8b27a', soft: 'Encaje', desc: 'Coloca piezas en planchas ya empezadas. Gira, encaja y deja separación suficiente.', list: () => NEST_CHALLENGES },
-    full: { title: 'Modo taller · Encargos completos', short: 'Encargos completos', icon: 'full', color: '#4cc38a', soft: 'Todo junto', desc: 'Diseña, prepara y encaja el mismo encargo de principio a fin.', list: () => LEVELS },
+    design: { title: 'Minijuego 1 · Diseño vectorial', short: 'Diseño vectorial', icon: 'design', color: '#e8603c', soft: 'Inkscape', desc: 'Reproduce bocetos con formas, Unión, Diferencia, Intersección y nodos. Cuantas menos operaciones, mejor.', list: () => DESIGN_CHALLENGES },
+    prep: { title: 'Minijuego 2 · Preparar, grabar y cortar', short: 'Grabar y cortar', icon: 'prep', color: '#a0623a', soft: 'Falcon Design', desc: 'Llegan archivos de clientes. Asigna capas, arregla errores, ordena grabados y cortes y ajusta la energía.', list: () => PREP_CHALLENGES.map((p) => Object.assign({}, ORDERS[p.order], { id: 'p-' + p.order, prep: p, copies: p.copies, duplicateContour: !!p.dup })) },
+    nest: { title: 'Minijuego 3 · Aprovechar la plancha', short: 'Aprovechar material', icon: 'nest', color: '#b98a4a', soft: 'Encaje', desc: 'Coloca piezas en planchas ya empezadas. Gira, encaja y deja separación suficiente.', list: () => NEST_CHALLENGES },
+    full: { title: 'Modo taller · Encargos completos', short: 'Encargos completos', icon: 'full', color: '#5fb8a6', soft: 'Todo junto', desc: 'Diseña, prepara y encaja el mismo encargo de principio a fin.', list: () => LEVELS },
   };
 
   // Progreso en este navegador. Sin cuenta: 'hyc-save2'. Con cuenta de Google: uno por alumno
@@ -62,7 +62,7 @@
       const one = it.pieces[0].shape();
       return thumbMP(one, MATERIALS[it.material].color) ;
     }
-    if (mode === 'design') return thumbMP(it.target(), '#cfd6e6');
+    if (mode === 'design') return thumbMP(it.target(), '#e6d3b5');
     return thumbMP(it.target(), MATERIALS[it.material].color);
   }
 
@@ -75,13 +75,19 @@
     const box = $('orders'); box.innerHTML = '';
     if (!openMode) {
       $('board-title').textContent = 'Elige minijuego';
+      let pick = null;
       for (const [m, info] of Object.entries(MODES)) {
         const n = MODES[m].list().length;
         const d = document.createElement('div'); d.className = 'order'; d.style.setProperty('--mode', info.color);
         d.innerHTML = `<div class="mode-icon">${MODE_ICONS[info.icon]}</div><div class="row"><b>${info.title}</b></div>
           <div class="muted">${info.desc}</div><div class="row"><span class="muted">${n} retos · como en ${info.soft}</span><span class="spacer"></span><span class="stars">★ ${modeStars(m)}/${n * 3}</span></div>`;
-        const b = document.createElement('button'); b.className = 'primary'; b.textContent = 'Entrar';
-        b.onclick = () => { Sound.click(); openMode = m; board(); };
+        const n3 = MODES[m].list().length * 3;
+        const isNext = !pick && modeStars(m) < n3; if (isNext) pick = m;
+        const b = document.createElement('button'); b.className = isNext ? 'primary' : ''; b.textContent = isNext ? 'Sigue aquí →' : 'Entrar';
+        const go = () => { Sound.click(); openMode = m; board(); };
+        b.onclick = (e) => { e.stopPropagation(); go(); };
+        d.classList.add('clickable'); d.tabIndex = 0; d.setAttribute('role', 'button');
+        d.onclick = go; d.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
         d.appendChild(b); box.appendChild(d);
       }
     } else {
@@ -102,11 +108,15 @@
       });
     }
     const ul = $('rules-list'); ul.innerHTML = '';
+    let locked = 0;
     for (const k of RULE_ORDER) {
-      const li = document.createElement('li'); const has = S.rules.includes(k);
-      li.className = has ? '' : 'locked'; li.textContent = has ? RULES[k] : '??? (aún no lo has visto pasar)';
+      const has = S.rules.includes(k);
+      if (!has) { locked++; if (locked > 3) continue; }
+      const li = document.createElement('li');
+      li.className = has ? '' : 'locked'; li.textContent = has ? RULES[k] : '🔒 Regla por descubrir';
       ul.appendChild(li);
     }
+    if (locked > 3) { const li = document.createElement('li'); li.className = 'locked'; li.textContent = `… y ${locked - 3} reglas más por descubrir`; ul.appendChild(li); }
   }
 
   // ---------- Reto ----------
@@ -172,10 +182,10 @@
           settings: { order: ['fill', 'line', 'cutInner', 'cutOuter'] },
           task: `<div class="side-box"><h4>Tu tarea</h4><div class="muted">${item.intro}</div>
             <ol class="goal-list"><li>Coloca <b>todas</b> las piezas dentro de la línea discontinua (3 mm del borde) y fuera de lo oscuro.</li>
-            <li>Los <b style="color:#e0b040">halos amarillos</b> no se pueden pisar: así quedan 2 mm entre piezas. Si sale una raya roja con «1,2 mm», sepáralas.</li>
-            <li>Deja los <b style="color:#43aa8b">retales verdes</b> lo más grandes posible: junta las piezas y no dejes huecos sueltos.</li></ol>
+            <li>Los <b style="color:#9a5f10">halos amarillos</b> no se pueden pisar: así quedan 2 mm entre piezas. Si sale una raya roja con «1,2 mm», sepáralas.</li>
+            <li>Deja los <b style="color:#2f7d55">retales verdes</b> lo más grandes posible: junta las piezas y no dejes huecos sueltos.</li></ol>
             <div class="muted">★ todas bien · ★ ${Math.round(item.use[0] * 100)} % · ★ ${Math.round(item.use[1] * 100)} % de aprovechamiento</div></div>
-            <div class="side-box"><h4>¿Cómo se calcula?</h4><div class="muted">Aprovechamiento = área de las piezas ÷ plancha gastada. La plancha gastada es todo lo libre que <b>no</b> queda dentro de los <b>dos retales verdes</b> (los dos rectángulos libres más grandes, de al menos 15 × 15 mm), porque los trocitos sueltos acaban en la basura.</div></div>`,
+            <details class="side-box"><summary><h4>¿Cómo se calcula?</h4></summary><div class="muted">Aprovechamiento = área de las piezas ÷ plancha gastada. La plancha gastada es todo lo libre que <b>no</b> queda dentro de los <b>dos retales verdes</b> (los dos rectángulos libres más grandes, de al menos 15 × 15 mm), porque los trocitos sueltos acaban en la basura.</div></details>`,
           onDone: (res) => nestResult(res) });
       } else {
         current.view = new Nest({ level: item, state: current.nest, host: stage, side, material: item.material, sheet: item.sheet,
@@ -217,7 +227,7 @@
       { title: 'Herramienta de nodos', text: 'Con <b>Nodos</b> puedes mover cada punto de la forma. Si arrastras el puntito del centro de un lado, ese lado se curva.', when: () => btnsWith('Nodos').length, els: () => btnsWith('Nodos') },
       { title: 'Medidor y estrellas', text: 'Indica cuánto se parece tu dibujo al boceto.<br>★ desde el 80 %<br>★ desde el 92 %<br>★ si no te pasas del par de operaciones', el: () => q('#stage .statusbar') },
       { title: 'Terminar', text: 'Cuando estés contento, pulsa aquí. Después puedes seguir retocando o repetir desde cero.', el: () => q('#stage .statusbar .primary') },
-      { title: 'Atajos', text: 'Los mismos atajos de teclado que en Inkscape. Puedes volver a ver este tutorial con el botón <b>❓ Tutorial</b> de arriba.', el: () => q('#phase-side .keys') },
+      { title: 'Atajos', text: 'Los mismos atajos de teclado que en Inkscape. Puedes volver a ver este tutorial con el botón <b>❓ Tutorial</b> de arriba.', el: () => { const k = q('#phase-side .keys'); if (k) k.open = true; return k; } },
     ],
     prep: [
       { title: 'Lo que pide el cliente', text: 'Léelo bien: qué tiene que ir <b>cortado</b>, qué <b>grabado como línea</b> y qué <b>relleno</b>. La máquina no adivina: hace lo que dice el archivo.', el: () => q('#cl-request') },
@@ -236,7 +246,7 @@
       { title: 'La bandeja', text: 'Arrastra cada pieza desde aquí hasta la plancha. El número indica cuántas te quedan.', rect: () => svgZone(true) },
       { title: 'Regla 1: separación de 2 mm', text: 'El láser quema un poco alrededor. Cada pieza lleva un <b>halo amarillo de 1 mm</b>. Los halos pueden <b>tocarse</b>, pero no <b>pisarse</b>.' + EX_GAP, el: () => q('#stage .canvas-wrap') },
       { title: 'Regla 2: nada de solapes', text: 'Una pieza en <b style="color:#e63946">rojo</b> está encima de otra, fuera de la plancha o sobre lo oscuro. Así no se puede cortar.', el: () => q('#stage .canvas-wrap') },
-      { title: 'Gastar poco: el retal verde', text: 'Cuando colocas piezas aparecen hasta <b style="color:#2f9e6e">dos rectángulos verdes</b>: son los trozos grandes que sobran y se pueden guardar para otro trabajo (si miden al menos 15 × 15 mm). Lo demás que queda suelto acaba en la basura.' + EX_LEFT, el: () => q('#stage .canvas-wrap') },
+      { title: 'Gastar poco: el retal verde', text: 'Cuando colocas piezas aparecen hasta <b style="color:#2f7d55">dos rectángulos verdes</b>: son los trozos grandes que sobran y se pueden guardar para otro trabajo (si miden al menos 15 × 15 mm). Lo demás que queda suelto acaba en la basura.' + EX_LEFT, el: () => q('#stage .canvas-wrap') },
       { title: 'Aprovechamiento', text: 'Aprovechamiento = área de las piezas ÷ plancha gastada (todo lo libre que <b>no</b> queda en los retales verdes). Para subirlo, <b>junta las piezas hacia un lado</b> y <b>gíralas con R</b> para que encajen. Aquí ves el valor en directo y lo que necesitas para cada estrella.', el: () => q('#nest-stats') },
       { title: 'Mover y girar', text: 'Haz clic en una pieza para seleccionarla.<br><kbd>R</kbd>: la gira 90°.<br>Flechas: la mueven 1 mm.<br><kbd>Supr</kbd>: la devuelve a la bandeja.', el: () => q('#stage .toolbar') },
       { title: 'Si te atascas', text: '<b>💡 Pista</b> enseña durante unos segundos una colocación sencilla. Si la usas, la tercera estrella ya no cuenta: tienes que mejorarla tú. Cuando estés listo, pulsa <b>¡CORTAR!</b>', els: () => btnsWith('Pista', 'CORTAR') },
@@ -287,6 +297,12 @@
     if (current) $('cl-avatar').innerHTML = Portrait.svg(current.who, m);
   }
 
+  // Cara del cliente en el diálogo de resultado: contenta con 3 ★, normal con 1–2, triste con 0
+  function faceHTML(stars) {
+    if (!current) return '';
+    return `<div class="modal-face">${Portrait.svg(current.who, stars === 3 ? 'happy' : stars ? '' : 'sad')}</div>`;
+  }
+
   function designResult() {
     const it = current.item, iou = current.design.iou || 0, ops = current.design.ops || 0;
     const s1 = iou >= 0.8, s2 = iou >= 0.92, s3 = s1 && ops <= it.par;
@@ -294,7 +310,7 @@
     const fresh = learn(['booleanas']);
     award(it.id, stars);
     stars ? Sound.good() : Sound.drop();
-    modal(`<h2>${it.title}</h2><div class="bigstars">${starsHTML(stars)}</div>
+    modal(`${faceHTML(stars)}<h2>${it.title}</h2><div class="bigstars">${starsHTML(stars)}</div>
       ${row(s1, `Coincidencia ${Math.round(iou * 100)} % (★ desde 80 %)`, `Pista: ${it.hint} Superpón tus formas al boceto naranja.`)}
       ${row(s2, 'Precisión: 92 % o más', 'Ajusta posición y tamaño escribiendo en los campos X, Y, An y Al (en mm) en vez de arrastrar. Las cuadrículas son de 5 mm.')}
       ${row(s3, `Operaciones de trayecto: ${ops} (par ${it.par})`, s1 ? `Se puede hacer con ${it.par}: apila primero todas las formas y combínalas a la vez (Mayús+clic para seleccionar varias). Pulsa «Repetir desde cero» para volver a contar.` : 'Primero consigue el 80 % de coincidencia.')}
@@ -319,7 +335,7 @@
     const line = (got, met, txt, tipMissing, blockedBy) => got ? row(true, txt)
       : met ? row(false, `${txt} <span class="done">✔ esto ya lo tienes</span>`, `La estrella se suma cuando consigas ${blockedBy}.`)
       : row(false, txt, tipMissing);
-    modal(`<h2>${it.title}: ${res.good} de ${res.total} piezas buenas</h2><div class="bigstars">${starsHTML(stars)}</div>
+    modal(`${faceHTML(stars)}<h2>${it.title}: ${res.good} de ${res.total} piezas buenas</h2><div class="bigstars">${starsHTML(stars)}</div>
       ${line(s1, c1, 'Todas las piezas se pueden entregar', nFatal ? `Hay ${nFatal} error${nFatal === 1 ? '' : 'es'} en rojo abajo: cada uno dice qué tocar.` : 'Mira abajo qué ha fallado.')}
       ${line(s2, c2, 'Acabado perfecto, sin ningún aviso', nMeh ? `Hay ${nMeh} aviso${nMeh === 1 ? '' : 's'} en amarillo abajo: cada uno dice qué tocar.` : 'Arregla los errores en rojo de abajo.', 'la primera')}
       ${line(s3, c3, 'Como en un taller de verdad: cortaste con ajustes que ya habías probado', testTip, s1 ? 'la segunda (sin avisos)' : 'las dos primeras')}
@@ -333,7 +349,7 @@
     const stars = [s1, s2, s3].filter(Boolean).length;
     const fresh = learn(['separacion', ...(s2 ? ['aprovechar'] : [])]);
     award(it.id, stars);
-    modal(`<h2>${it.title}: ${res.good} de ${res.total} piezas buenas</h2><div class="bigstars">${starsHTML(stars)}</div>
+    modal(`${faceHTML(stars)}<h2>${it.title}: ${res.good} de ${res.total} piezas buenas</h2><div class="bigstars">${starsHTML(stars)}</div>
       ${row(s1, 'Todas las piezas salen bien', 'Mira abajo qué pieza falló y por qué.')}
       ${row(s2, `Aprovechamiento ${Math.round(res.util * 100)} % (★ desde ${Math.round(it.use[0] * 100)} %)`, s1 ? 'Junta más las piezas (sin bajar de 2 mm) y ocupa un rectángulo lo más pequeño posible.' : 'Primero, que todas las piezas salgan bien.')}
       ${row(s3, `Encaje experto (★ desde ${Math.round(it.use[1] * 100)} %${res.usedHint ? ', sin usar la pista' : ''})`, !s1 ? 'Primero, que todas las piezas salgan bien.' : res.usedHint && res.util >= it.use[1] ? 'Lo has conseguido, pero con la 💡 Pista. Repite sin ella.' : 'Gira piezas con R para encajar unas en los huecos de otras, pega las filas a 2 mm (halos tocándose) y aprovecha los rincones junto a la zona oscura.')}
@@ -354,7 +370,7 @@
     award(it.id, stars);
     mood(res.good === it.copies && stars >= 2, res.good);
     $('cl-request').textContent = res.good === 0 ? '¿Y mis piezas? Así no me sirven…' : res.good < it.copies ? `Bueno… me llevo ${res.good}, pero pedí ${it.copies}.` : stars === 3 ? '¡Perfectas! Y has ahorrado plancha. ¡Vuelvo seguro!' : '¡Me las llevo! Aunque alguna cosa se podría mejorar.';
-    modal(`<h2>${it.title}: ${res.good} de ${it.copies} piezas buenas</h2><div class="bigstars">${starsHTML(stars)}</div>
+    modal(`${faceHTML(stars)}<h2>${it.title}: ${res.good} de ${it.copies} piezas buenas</h2><div class="bigstars">${starsHTML(stars)}</div>
       ${row(sDesign, `Diseño: ${Math.round(iou * 100)} % de coincidencia con el boceto (★ desde 90 %)`)}
       ${row(sCut, 'Corte: todas las piezas salen bien y sin defectos')}
       ${row(sUse, `Plancha: aprovechamiento ${Math.round(res.util * 100)} % (★ desde ${Math.round(it.goodUse * 100)} % con todas las piezas buenas)`)}
@@ -365,8 +381,8 @@
        nextButton()]);
   }
 
-  function modal(html, buttons) {
-    const m = $('modal'); m.innerHTML = html;
+  function modal(html, buttons, cls) {
+    const m = $('modal'); m.innerHTML = html; m.className = 'modal' + (cls ? ' ' + cls : '');
     const bar = document.createElement('div'); bar.className = 'buttons';
     for (const [label, cls, fn] of buttons) { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = () => { Sound.click(); fn(); }; bar.appendChild(b); }
     m.appendChild(bar);
@@ -377,9 +393,10 @@
 
   function pause() {
     if (!current) return;
-    modal('<h2>Pausa</h2><p>Tu trabajo no se pierde mientras no salgas.</p>', [
+    modal(`<div class="modal-face">${Portrait.svg(current.who, '')}</div><h2>Pausa</h2><p>Tu trabajo no se pierde mientras no salgas.</p>`, [
+      ['❓ Tutorial', '', () => { closeModal(); $('btn-help').click(); }],
       ['Salir al menú', '', () => { closeModal(); const m = current.mode; destroyView(); openMode = m; board(); }],
-      ['Seguir', 'primary', closeModal]]);
+      ['Seguir', 'primary', closeModal]], 'small');
   }
 
   function intro() {
