@@ -67,22 +67,24 @@
     tb.innerHTML = this.o.auto ? `<b>La láser trabaja: plancha de ${this.mat.name.toLowerCase()}</b>`
       : `<b>Plancha de ${this.mat.name.toLowerCase()} · ${S.w} × ${S.h} mm</b><span class="hint-line">Arrastra desde la bandeja · <kbd>R</kbd> gira 90° · flechas: mover 1 mm · <kbd>Supr</kbd> devolver · halo amarillo = 1 mm de cada pieza: los halos no se pueden pisar</span>`;
     this.host.appendChild(tb);
-    const wrap = document.createElement('div'); wrap.className = 'canvas-wrap';
+    const wrap = document.createElement('div'); wrap.className = 'canvas-wrap machine';
+    const mbody = document.createElement('div'); mbody.className = 'machine-body'; wrap.appendChild(mbody);
+    this.led = document.createElement('div'); this.led.className = 'machine-led'; this.led.textContent = 'Láser lista'; mbody.appendChild(this.led);
     const trayW = this.o.auto ? 0 : 84;
     this.svg = el('svg', { class: 'canvas', viewBox: `-8 -8 ${S.w + 16 + trayW} ${S.h + 16}` });
     const defs = el('defs', {}, this.svg);
     const pat = el('pattern', { id: 'hc3', width: 6, height: 5.2, patternUnits: 'userSpaceOnUse' }, defs);
-    el('path', { d: 'M1.5 0 L4.5 0 L6 2.6 L4.5 5.2 L1.5 5.2 L0 2.6 Z', fill: 'none', stroke: '#4a5266', 'stroke-width': 0.3 }, pat);
+    el('path', { d: 'M1.5 0 L4.5 0 L6 2.6 L4.5 5.2 L1.5 5.2 L0 2.6 Z', fill: 'none', stroke: '#465656', 'stroke-width': 0.3 }, pat);
     const grid = el('pattern', { id: 'g10', width: 10, height: 10, patternUnits: 'userSpaceOnUse' }, defs);
     el('path', { d: 'M10 0 L0 0 0 10', fill: 'none', stroke: 'rgba(90,60,20,0.18)', 'stroke-width': 0.2 }, grid);
     const glow = el('radialGradient', { id: 'lg' }, defs);
     el('stop', { offset: 0, 'stop-color': '#fff' }, glow); el('stop', { offset: 0.3, 'stop-color': '#ff5a4e' }, glow); el('stop', { offset: 1, 'stop-color': '#ff5a4e', 'stop-opacity': 0 }, glow);
-    el('rect', { x: -8, y: -8, width: S.w + 16 + trayW, height: S.h + 16, fill: '#1a1e27' }, this.svg);
+    el('rect', { x: -8, y: -8, width: S.w + 16 + trayW, height: S.h + 16, fill: '#2f3b3b' }, this.svg);
     el('rect', { x: -8, y: -8, width: S.w + 16, height: S.h + 16, fill: 'url(#hc3)' }, this.svg);
     el('rect', { x: 0, y: 0, width: S.w, height: S.h, fill: this.mat.color }, this.svg);
     for (let i = 0; i < Math.ceil(S.h / 20); i++) el('path', { d: `M0 ${10 + i * 20} Q${S.w / 2} ${4 + i * 20 + (i % 3) * 4} ${S.w} ${14 + i * 20}`, stroke: this.mat.grain, 'stroke-width': 0.8, fill: 'none', opacity: 0.6 }, this.svg);
     el('rect', { x: 0, y: 0, width: S.w, height: S.h, fill: 'url(#g10)' }, this.svg);
-    for (let x = 0; x <= S.w; x += 50) el('text', { x, y: -2, 'font-size': 3.5, fill: '#8a93a6', 'text-anchor': 'middle' }, this.svg).textContent = x;
+    for (let x = 0; x <= S.w; x += 50) el('text', { x, y: -2, 'font-size': 3.5, fill: '#cfe0da', 'text-anchor': 'middle' }, this.svg).textContent = x;
     this.gUsed = el('g', {}, this.svg);
     this.gPieces = el('g', {}, this.svg);
     this.gHint = el('g', {}, this.svg);
@@ -90,8 +92,8 @@
     this.trays = [];
     if (!this.o.auto) {
       const tx = S.w + 12;
-      el('rect', { x: tx, y: 0, width: 76, height: S.h, rx: 4, fill: '#1d222c', stroke: '#38404f', 'stroke-width': 0.5 }, this.svg);
-      el('text', { x: tx + 38, y: 8, 'font-size': 5, fill: '#cfd5e3', 'text-anchor': 'middle' }, this.svg).textContent = 'Bandeja';
+      el('rect', { x: tx, y: 0, width: 76, height: S.h, rx: 4, fill: '#fff8ec', stroke: '#3a2a1c', 'stroke-width': 0.6 }, this.svg);
+      el('text', { x: tx + 38, y: 8, 'font-size': 5, 'font-weight': 700, fill: '#a0623a', 'text-anchor': 'middle' }, this.svg).textContent = 'Bandeja';
       const slotH = (S.h - 12) / this.types.length;
       this.types.forEach((t, ti) => {
         const top = 12 + ti * slotH;
@@ -102,7 +104,7 @@
         this.trays.push({ g, cnt });
       });
     }
-    wrap.appendChild(this.svg); this.host.appendChild(wrap);
+    mbody.insertBefore(this.svg, this.led); this.host.appendChild(wrap);
 
     const sb = document.createElement('div'); sb.className = 'statusbar';
     sb.innerHTML = '<span id="nest-stats"></span><span class="hint-line" id="nest-hint"></span><span class="spacer"></span>';
@@ -339,7 +341,7 @@
     const S = this.sheet, live = !this.o.auto;
     if (this.state.used.length) {
       if (live) el('path', { d: G.pathFromMP(this.state.used), fill: 'none', stroke: 'rgba(255,209,102,0.35)', 'stroke-width': MIN_GAP * 2, 'stroke-linejoin': 'round' }, this.gUsed);
-      el('path', { d: G.pathFromMP(this.state.used), fill: '#2a2f3d', stroke: this.mat.edge, 'stroke-width': 0.6 }, this.gUsed);
+      el('path', { d: G.pathFromMP(this.state.used), fill: '#3d4a4a', stroke: this.mat.edge, 'stroke-width': 0.6 }, this.gUsed);
       el('path', { d: G.pathFromMP(this.state.used), fill: 'url(#hc3)' }, this.gUsed);
     }
     if (live) el('rect', { x: MIN_EDGE, y: MIN_EDGE, width: S.w - 2 * MIN_EDGE, height: S.h - 2 * MIN_EDGE, fill: 'none', stroke: 'rgba(80,50,20,0.55)', 'stroke-width': 0.4, 'stroke-dasharray': '2 1.5' }, this.gUsed);
@@ -435,7 +437,8 @@
     jobs.forEach((j, i) => { if (j.outer) lastOuter[j.copy] = i; });
     Object.entries(lastOuter).forEach(([cid, i]) => { jobs[i].release = cid; });
 
-    const head = el('circle', { r: 5, fill: 'url(#lg)', cx: -20, cy: -20 }, this.svg);
+    const head = this.makeHead();
+    if (this.led) { this.led.textContent = 'Trabajando…'; this.led.classList.add('busy'); }
     this.speed = 1;
     this.btnFast.style.display = ''; this.btnFast.textContent = '⏩ Más rápido'; 
     let simT = 0, last = performance.now();
@@ -472,7 +475,7 @@
   Nest.prototype.jobDone = function (j) {
     const info = this.cutInfo;
     if (j.fall) {
-      el('path', { d: G.pathFromLine(j.fall) + 'Z', fill: '#1b1e27', stroke: 'none' }, j.g);
+      el('path', { d: G.pathFromLine(j.fall) + 'Z', fill: '#2f3b3b', stroke: 'none' }, j.g);
       const pth = el('path', { d: G.pathFromLine(j.fall) + 'Z', fill: this.mat.color, stroke: '#3a2210', 'stroke-width': 0.3 }, this.gFx);
       requestAnimationFrame(() => pth.classList.add('falling'));
       Sound.drop();
@@ -488,7 +491,7 @@
     const g = this.cutInfo.groups[c.id];
     if (g.released) return; g.released = true;
     const d = G.pathFromMP(this.pieceMP(c));
-    const hole = el('path', { d, fill: '#1b1e27', 'fill-rule': 'evenodd' });
+    const hole = el('path', { d, fill: '#2f3b3b', 'fill-rule': 'evenodd' });
     this.gFx.insertBefore(hole, g);
     const body = el('path', { d, fill: this.mat.color, 'fill-rule': 'evenodd', stroke: '#3a2210', 'stroke-width': 0.35 });
     g.insertBefore(body, g.firstChild);
@@ -551,8 +554,51 @@
     }
   };
 
+  // Cabezal como en la máquina real: el pórtico se mueve arriba y abajo (Y) y el carro por el pórtico (X).
+  // Devuelve un objeto con setAttribute('cx'|'cy') para que el resto del código lo mueva como antes.
+  Nest.prototype.makeHead = function () {
+    const S = this.sheet, ink = '#3a2a1c';
+    const g = el('g', { 'pointer-events': 'none' }, this.svg);
+    const gantry = el('g', {}, g);
+    el('rect', { x: -7, y: 2.2, width: S.w + 14, height: 2.2, fill: '#000', opacity: 0.18 }, gantry);
+    el('rect', { x: -7, y: -3, width: S.w + 14, height: 6, rx: 3, fill: '#f6f0e4', stroke: ink, 'stroke-width': 0.6 }, gantry);
+    el('line', { x1: -5, y1: 0, x2: S.w + 5, y2: 0, stroke: '#c9bfae', 'stroke-width': 0.8 }, gantry);
+    const car = el('g', {}, gantry);
+    el('circle', { r: 6, fill: 'url(#lg)', opacity: 0.9 }, car);
+    el('rect', { x: -5.5, y: -6.5, width: 11, height: 10, rx: 2.4, fill: '#e8603c', stroke: ink, 'stroke-width': 0.6 }, car);
+    el('circle', { cx: -2.4, cy: -3.8, r: 0.9, fill: '#fff' }, car);
+    el('circle', { r: 1.1, fill: '#fff' }, car);
+    const sparks = el('g', { stroke: '#ffd27a', 'stroke-width': 0.35, 'stroke-linecap': 'round' }, car);
+    let x = 0, y = -4;
+    const place = () => {
+      gantry.setAttribute('transform', `translate(0 ${y})`);
+      car.setAttribute('transform', `translate(${x} 0)`);
+      sparks.innerHTML = '';
+      for (let i = 0; i < 4; i++) {
+        const a = Math.random() * Math.PI * 2, L = 1.5 + Math.random() * 2.5;
+        el('line', { x1: 0, y1: 0, x2: Math.cos(a) * L, y2: Math.sin(a) * L }, sparks);
+      }
+    };
+    place();
+    return {
+      setAttribute: (k, v) => { if (k === 'cx') x = +v; else if (k === 'cy') y = +v; place(); },
+      remove: () => {
+        // al terminar, el pórtico vuelve a su sitio (arriba a la izquierda) sin haz
+        sparks.remove(); car.firstChild.remove(); car.lastChild.remove();
+        const x0 = x, y0 = y, t0 = performance.now();
+        const back = (now) => {
+          const k = Math.min(1, (now - t0) / 700), e = k * k * (3 - 2 * k);
+          gantry.setAttribute('transform', `translate(0 ${y0 + (-4 - y0) * e})`); car.setAttribute('transform', `translate(${x0 + (-1 - x0) * e} 0)`);
+          if (k < 1 && g.isConnected) requestAnimationFrame(back);
+        };
+        requestAnimationFrame(back);
+      },
+    };
+  };
+
   Nest.prototype.finishCut = function (ev, per, groups, head) {
     head.remove();
+    if (this.led) { this.led.textContent = 'Trabajo terminado'; this.led.classList.remove('busy'); }
     let good = 0;
     for (const c of this.state.copies) {
       const fatal = this.cutInfo.fatal[c.id];

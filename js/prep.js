@@ -81,19 +81,21 @@
     const tb = document.createElement('div'); tb.className = 'toolbar';
     tb.innerHTML = '<b>Vista de la máquina</b><span class="hint-line">Haz clic en un objeto. Si hay varios en el mismo sitio, vuelve a hacer clic para pasar al de debajo.</span>';
     left.appendChild(tb);
-    const wrap = document.createElement('div'); wrap.className = 'canvas-wrap';
+    const wrap = document.createElement('div'); wrap.className = 'canvas-wrap machine';
+    const mbody = document.createElement('div'); mbody.className = 'machine-body'; wrap.appendChild(mbody);
+    this.led = document.createElement('div'); this.led.className = 'machine-led'; this.led.textContent = 'Láser lista'; mbody.appendChild(this.led);
     const all = this.state.elements.flatMap((e) => e.mp ? e.mp.flat() : e.lines ? e.lines : []);
     const b = G.bboxPts(all.flat().length ? all.flat() : [[0, 0]]);
     const pad = 8;
     this.svg = el('svg', { class: 'canvas', viewBox: `${b.x - pad} ${b.y - pad} ${b.w + pad * 2} ${b.h + pad * 2}` });
     const defs = el('defs', {}, this.svg);
     const pat = el('pattern', { id: 'hc2', width: 3, height: 2.6, patternUnits: 'userSpaceOnUse' }, defs);
-    el('path', { d: 'M0.75 0 L2.25 0 L3 1.3 L2.25 2.6 L0.75 2.6 L0 1.3 Z', fill: 'none', stroke: '#2f3645', 'stroke-width': 0.15 }, pat);
-    el('rect', { x: b.x - pad * 3, y: b.y - pad * 3, width: b.w + pad * 6, height: b.h + pad * 6, fill: '#1a1e27' }, this.svg);
+    el('path', { d: 'M0.75 0 L2.25 0 L3 1.3 L2.25 2.6 L0.75 2.6 L0 1.3 Z', fill: 'none', stroke: '#465656', 'stroke-width': 0.15 }, pat);
+    el('rect', { x: b.x - pad * 3, y: b.y - pad * 3, width: b.w + pad * 6, height: b.h + pad * 6, fill: '#2f3b3b' }, this.svg);
     el('rect', { x: b.x - pad * 3, y: b.y - pad * 3, width: b.w + pad * 6, height: b.h + pad * 6, fill: 'url(#hc2)' }, this.svg);
     el('rect', { x: b.x - pad + 2, y: b.y - pad + 2, width: b.w + pad * 2 - 4, height: b.h + pad * 2 - 4, fill: this.mat.color, rx: 0.5 }, this.svg);
     this.g = el('g', {}, this.svg);
-    wrap.appendChild(this.svg); left.appendChild(wrap);
+    mbody.insertBefore(this.svg, this.led); left.appendChild(wrap);
     const sb = document.createElement('div'); sb.className = 'statusbar';
     sb.innerHTML = '<span class="hint-line" id="prep-hint"></span><span class="spacer"></span>';
     if (!this.opts.noBack) { const back = document.createElement('button'); back.textContent = '← Volver a diseñar'; back.onclick = () => this.onDone('back'); sb.appendChild(back); }

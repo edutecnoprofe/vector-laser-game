@@ -115,8 +115,8 @@
     current = { mode, idx, item, design: {}, prep: {}, nest: {}, phase: null, view: null, attempts: 0 };
     show('screen-work');
     const isOrder = mode === 'prep' || mode === 'full';
-    $('cl-avatar').style.background = isOrder ? item.avatar : mode === 'design' ? '#6c7bd0' : '#43aa8b';
-    $('cl-avatar').className = 'avatar';
+    current.who = isOrder ? item.client : '@' + mode;
+    $('cl-avatar').className = 'avatar'; $('cl-avatar').innerHTML = Portrait.svg(current.who, '');
     $('cl-name').textContent = isOrder ? item.client : item.title;
     $('cl-role').textContent = isOrder ? item.clientRole : `${MODES[mode].short} · reto ${idx + 1} de ${MODES[mode].list().length}`;
     $('cl-request').textContent = isOrder ? item.request : mode === 'design'
@@ -281,7 +281,11 @@
     if (!lines.length) lines.push('<li class="good">Todo perfecto: la máquina ha hecho justo lo que querías.</li>');
     return `<ul class="result-list">${lines.join('')}</ul>`;
   }
-  function mood(ok, some) { $('cl-avatar').className = 'avatar ' + (ok ? 'happy' : some ? '' : 'sad'); }
+  function mood(ok, some) {
+    const m = ok ? 'happy' : some ? '' : 'sad';
+    $('cl-avatar').className = 'avatar ' + m;
+    if (current) $('cl-avatar').innerHTML = Portrait.svg(current.who, m);
+  }
 
   function designResult() {
     const it = current.item, iou = current.design.iou || 0, ops = current.design.ops || 0;

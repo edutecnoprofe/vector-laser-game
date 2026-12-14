@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Haz y Corta · muestras de estilo</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; }
+  body { font-family: var(--ui); background: var(--bg); color: var(--ink); }
+  .app { width: 1280px; height: 800px; display: grid; grid-template-rows: 56px 1fr; }
+  .top { display: flex; align-items: center; gap: 14px; padding: 0 18px; background: var(--top); color: var(--topink); border-bottom: var(--topline); }
+  .brand { font: 800 20px var(--display); letter-spacing: var(--brandls); color: var(--accent); }
+  .steps { display: flex; gap: 8px; margin-left: 18px; }
+  .steps span { padding: 6px 14px; border-radius: var(--pill); font: 600 14px var(--display); background: var(--chip); color: var(--chipink); border: var(--chipline); }
+  .steps span.on { background: var(--accent); color: var(--accentink); border-color: var(--accent); }
+  .steps span.ok { color: var(--good); }
+  .sp { flex: 1; }
+  .stars { font: 700 16px var(--display); color: var(--star); }
+  .body { display: grid; grid-template-columns: 290px 1fr 320px; gap: var(--gap); padding: var(--gap); min-height: 0; }
+  .card { background: var(--card); border: var(--cardline); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px; }
+  .col { display: flex; flex-direction: column; gap: var(--gap); min-height: 0; }
+  h4 { margin: 0 0 8px; font: 700 12px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--label); }
+  .who { display: flex; gap: 12px; align-items: center; }
+  .who b { font: 700 18px var(--display); display: block; }
+  .who small { color: var(--muted); }
+  .bubble { margin-top: 12px; background: var(--bubble); color: var(--bubbleink); border-radius: 14px; padding: 12px 14px; font-size: 14.5px; line-height: 1.45; position: relative; border: var(--bubbleline); }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .facts div { background: var(--chip); border-radius: 10px; padding: 8px 10px; border: var(--chipline); }
+  .facts span { display: block; font: 600 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .facts b { font: 700 15px var(--display); }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 13px; }
+  .legend i { display: inline-block; width: 26px; height: 16px; border-radius: 4px; margin-right: 6px; vertical-align: -3px; font: 700 9px/12px var(--display); text-align: center; font-style: normal; }
+  .stage { position: relative; border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); background: var(--stagebg); }
+  .stage svg { display: block; width: 100%; height: 100%; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--row); margin-bottom: 4px; font-size: 13.5px; border: var(--rowline); }
+  .row.sel { outline: 2px solid var(--accent); }
+  .row em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 12px; }
+  .code { width: 28px; height: 18px; border-radius: 4px; font: 700 10px/14px var(--display); text-align: center; flex: none; }
+  .ce { border: 2px solid var(--cut); color: var(--cut); } .ci { border: 2px dashed var(--cutin); color: var(--cutin); }
+  .gl { border: 2px solid var(--line); color: var(--line); } .gr { background: var(--fillc); border: 2px solid var(--fillc); color: #fff; }
+  .slider { display: grid; grid-template-columns: 74px 1fr 60px; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0; }
+  .track { height: 6px; border-radius: 3px; background: var(--track); position: relative; }
+  .track b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
+  .track b::after { content: ''; position: absolute; right: -7px; top: -5px; width: 16px; height: 16px; border-radius: 50%; background: var(--knob); border: 2px solid var(--accent); }
+  .slider output { text-align: right; font: 600 13px var(--display); }
+  .btn { display: inline-block; white-space: nowrap; padding: 9px 12px; border-radius: var(--btnr); font: 700 14px var(--display); background: var(--chip); color: var(--ink); border: var(--chipline); }
+  .btn.main { background: var(--accent); color: var(--accentink); border-color: var(--accent); box-shadow: var(--mainglow); }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+  .tag { position: absolute; left: 16px; bottom: 14px; font: 700 13px var(--display); padding: 6px 12px; border-radius: 99px; background: var(--tagbg); color: var(--tagink); }
+  .stylename { position: fixed; right: 14px; bottom: 10px; font: 800 12px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); opacity: .8; }
+
+  /* A · Taller cálido ilustrado */
+  body.a { --ui: "Segoe UI", system-ui, sans-serif; --display: "Segoe UI", system-ui, sans-serif; --bg: #efe3cf; --ink: #3a2a1c; --muted: #8a7258; --label: #a0623a;
+    --top: #fff8ec; --topink: #3a2a1c; --topline: 3px solid #e6d3b5; --brandls: .06em; --accent: #e8603c; --accentink: #fff; --good: #3f9b6b; --star: #f2a516;
+    --chip: #fbf1e1; --chipink: #8a7258; --chipline: 2px solid #e8d6ba; --pill: 99px; --card: #fffaf2; --cardline: 2px solid #ead9be; --r: 18px; --gap: 14px;
+    --shadow: 0 6px 0 #dcc6a3, 0 10px 24px #a07a4a33; --bubble: #fff; --bubbleink: #3a2a1c; --bubbleline: 2px solid #ead9be; --row: #fbf3e6; --rowline: 1px solid #efe0c7;
+    --cut: #e23b3b; --cutin: #b43fd1; --line: #2f7fe0; --fillc: #2b2118; --track: #ead9be; --knob: #fff; --btnr: 12px; --mainglow: 0 4px 0 #b9462a;
+    --stagebg: #cfe7e0; --tagbg: #fff; --tagink: #3a2a1c; }
+  /* B · Máquina pro oscura */
+  body.b { --ui: "Segoe UI", system-ui, sans-serif; --display: Bahnschrift, "Segoe UI", sans-serif; --bg: #0b0d12; --ink: #e9edf5; --muted: #8f98ab; --label: #9fb0cc;
+    --top: linear-gradient(#171b24, #10131a); --topink: #e9edf5; --topline: 1px solid #ff6a2b; --brandls: .16em; --accent: #ff6a2b; --accentink: #1c0b02; --good: #46d39a; --star: #ffcc4d;
+    --chip: #171b24; --chipink: #8f98ab; --chipline: 1px solid #2a3140; --pill: 6px; --card: linear-gradient(#161a23, #12151c); --cardline: 1px solid #262d3b; --r: 10px; --gap: 10px;
+    --shadow: 0 0 0 1px #00000080, 0 14px 30px #000a; --bubble: #1d2330; --bubbleink: #e9edf5; --bubbleline: 1px solid #2f3747; --row: #11141b; --rowline: 1px solid #222937;
+    --cut: #ff4d5e; --cutin: #e05cff; --line: #4da3ff; --fillc: #050505; --track: #252c3a; --knob: #0b0d12; --btnr: 6px; --mainglow: 0 0 18px #ff6a2b80;
+    --stagebg: #07080b; --tagbg: #000c; --tagink: #ffb48f; }
+  /* C · Plano técnico */
+  body.c { --ui: "Segoe UI", system-ui, sans-serif; --display: Consolas, "Cascadia Mono", monospace; --bg: #10356b; --ink: #eaf4ff; --muted: #9cc3ee; --label: #ffe066;
+    --top: #0c2a56; --topink: #eaf4ff; --topline: 2px solid #7fb6f0; --brandls: .2em; --accent: #ffd23f; --accentink: #10356b; --good: #7ef0b2; --star: #ffd23f;
+    --chip: transparent; --chipink: #9cc3ee; --chipline: 1.5px solid #6fa5e0; --pill: 0; --card: #0f3166e6; --cardline: 1.5px solid #7fb6f0; --r: 2px; --gap: 12px;
+    --shadow: none; --bubble: #fff7a8; --bubbleink: #2a2a10; --bubbleline: none; --row: transparent; --rowline: 1px dashed #6fa5e0;
+    --cut: #ff6b6b; --cutin: #ff8cf0; --line: #8fd3ff; --fillc: #eaf4ff; --track: #2a5a99; --knob: #10356b; --btnr: 0; --mainglow: none;
+    --stagebg: #0f3166; --tagbg: #ffd23f; --tagink: #10356b; }
+  body.c { background-image: linear-gradient(#ffffff10 1px, transparent 1px), linear-gradient(90deg, #ffffff10 1px, transparent 1px); background-size: 20px 20px; }
+  body.c .bubble { transform: rotate(-1.2deg); box-shadow: 0 6px 12px #0006; border-radius: 2px; }
+  body.c .gr { color: #10356b; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><div class="brand">HAZ Y CORTA</div>
+    <div class="steps"><span class="ok">✔ Diseñar</span><span class="on">2 · Preparar</span><span>3 · Encajar y cortar</span></div>
+    <div class="sp"></div><div class="stars">★ 18 / 72</div></div>
+  <div class="body">
+    <div class="col">
+      <div class="card">
+        <div class="who" id="portrait"></div>
+        <div class="bubble">Medallas para el torneo: la estrella bien rellena, el aro solo marcado y el agujero de arriba para la cinta.</div>
+        <div class="facts"><div><span>Material</span><b>Contrachapado 3 mm</b></div><div><span>Copias</span><b>4</b></div></div>
+      </div>
+      <div class="card"><h4>Tu tarea</h4><div style="font-size:14px;line-height:1.45">Pon cada trayecto en su capa y revisa el archivo: la máquina no adivina.</div>
+        <div class="legend" style="margin-top:10px"><span><i class="ce">CE</i>contorno</span><span><i class="ci">CI</i>por dentro</span><span><i class="gl">GL</i>línea</span><span><i class="gr">GR</i>relleno</span></div></div>
+      <div class="card"><h4>Antes de enviar</h4><div style="font-size:13.5px;color:var(--good)">✔ Corte probado con estos ajustes</div><div style="font-size:13.5px;color:var(--muted);margin-top:4px">○ Grabado sin probar</div></div>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="col">
+      <div class="card"><h4>Trayectos del archivo</h4>
+        <div class="row"><span class="code ce">CE</span>Contorno<em>cerrado · 64</em></div>
+        <div class="row sel"><span class="code gr">GR</span>Estrella<em>cerrado · 10</em></div>
+        <div class="row"><span class="code gl">GL</span>Aro<em>cerrado · 64</em></div>
+        <div class="row"><span class="code ci">CI</span>Agujero<em>cerrado · 16</em></div></div>
+      <div class="card"><h4>Orden de las capas</h4>
+        <div class="row"><b>1</b><span class="code gr">GR</span>Grabado relleno<em>↑ ↓</em></div>
+        <div class="row"><b>2</b><span class="code gl">GL</span>Grabado línea<em>↑ ↓</em></div>
+        <div class="row"><b>3</b><span class="code ci">CI</span>Corte interior<em>↑ ↓</em></div>
+        <div class="row"><b>4</b><span class="code ce">CE</span>Corte exterior<em>↑ ↓</em></div></div>
+      <div class="card"><h4>Ajustes de corte</h4>
+        <div class="slider"><span>Potencia</span><div class="track"><b style="width:100%"></b></div><output>100 %</output></div>
+        <div class="slider"><span>Velocidad</span><div class="track"><b style="width:12%"></b></div><output>6 mm/s</output></div>
+        <div class="slider"><span>Pasadas</span><div class="track"><b style="width:2%"></b></div><output>1</output></div>
+        <div class="foot"><span class="btn">Probar</span><span class="btn main">▶ Enviar a la láser</span></div></div>
+    </div>
+  </div>
+</div>
+<div class="stylename" id="sname"></div>
+<script>
+const st = (new URLSearchParams(location.search).get('e') || 'a');
+document.body.className = st;
+document.getElementById('sname').textContent = { a: 'A · Taller cálido ilustrado', b: 'B · Máquina pro', c: 'C · Plano técnico' }[st];
+
+// ---------- Retrato del cliente (Iván, entrenador) ----------
+const P = {
+  a: `<svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#ffd9a8" stroke="#3a2a1c" stroke-width="2"/>
+      <path d="M10 60 Q12 44 32 44 Q52 44 54 60 Z" fill="#e8603c" stroke="#3a2a1c" stroke-width="2"/><path d="M27 44 L32 52 L37 44" fill="#fff" stroke="#3a2a1c" stroke-width="1.5"/>
+      <circle cx="32" cy="28" r="13" fill="#f4b98a" stroke="#3a2a1c" stroke-width="2"/><path d="M19 25 Q20 13 32 13 Q45 13 45 25 Q40 19 32 20 Q24 19 19 25 Z" fill="#5a3a22" stroke="#3a2a1c" stroke-width="2"/>
+      <circle cx="27" cy="29" r="1.8" fill="#3a2a1c"/><circle cx="37" cy="29" r="1.8" fill="#3a2a1c"/><path d="M27 34 Q32 38 37 34" fill="none" stroke="#3a2a1c" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="23.5" cy="33" r="2.2" fill="#ef8f7a" opacity=".6"/><circle cx="40.5" cy="33" r="2.2" fill="#ef8f7a" opacity=".6"/>
+      <path d="M44 46 L50 40" stroke="#3a2a1c" stroke-width="2"/><circle cx="51" cy="39" r="3" fill="#f2a516" stroke="#3a2a1c" stroke-width="1.5"/></svg>`,
+  b: `<svg width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3142"/><stop offset="1" stop-color="#151922"/></linearGradient>
+      <linearGradient id="sk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b48a"/><stop offset="1" stop-color="#b9805a"/></linearGradient></defs>
+      <rect width="64" height="64" rx="10" fill="url(#pg)" stroke="#ff6a2b" stroke-width="1.5"/><path d="M8 64 Q10 46 32 45 Q54 46 56 64 Z" fill="#2b5ea8"/><path d="M8 64 Q10 46 32 45 Q54 46 56 64" fill="none" stroke="#ffffff30"/>
+      <ellipse cx="32" cy="29" rx="12" ry="14" fill="url(#sk)"/><path d="M20 26 Q21 13 33 14 Q44 15 44 26 Q38 20 32 21 Q25 21 20 26 Z" fill="#20140c"/>
+      <rect x="25" y="27" width="5" height="2.4" rx="1.2" fill="#20140c"/><rect x="34" y="27" width="5" height="2.4" rx="1.2" fill="#20140c"/><path d="M27 36 Q32 38.5 37 36" fill="none" stroke="#6b3a24" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="49" cy="52" r="5" fill="#ffcc4d"/><path d="M46 49 L49 52 L53 47" stroke="#0b0d12" stroke-width="1.6" fill="none"/></svg>`,
+  c: `<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#eaf4ff" stroke-width="1.5"><rect x="1" y="1" width="62" height="62" stroke-dasharray="3 2"/>
+      <circle cx="32" cy="27" r="12"/><path d="M20 23 Q22 13 32 14 Q42 14 44 23"/><path d="M10 63 Q12 45 32 44 Q52 45 54 63"/><path d="M27 44 L32 51 L37 44"/>
+      <circle cx="27.5" cy="27" r="1.2" fill="#eaf4ff"/><circle cx="36.5" cy="27" r="1.2" fill="#eaf4ff"/><path d="M28 33 Q32 35.5 36 33"/>
+      <path d="M2 8 H14 M8 2 V14" stroke="#ffd23f"/><text x="46" y="60" font-size="7" fill="#ffd23f" stroke="none" font-family="Consolas">C-01</text></svg>`,
+}[st];
+document.getElementById('portrait').innerHTML = P + '<div><b>Iván</b><small>entrenador de baloncesto</small></div>';
+
+// ---------- La máquina vista desde arriba ----------
+const W = 640, H = 690;
+const star = (cx, cy, r) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1); } return d + 'Z'; };
+function medal(cx, cy, state, s) {
+  // state: 0 sin hacer, 1 grabada, 2 cortándose, 3 cortada
+  const R = 58, wood = s.wood, burn = s.burn;
+  let g = '';
+  if (state === 3) g += `<circle cx="${cx}" cy="${cy}" r="${R + 1.5}" fill="${s.hole}"/><g transform="translate(-3 -6)"><circle cx="${cx}" cy="${cy}" r="${R}" fill="${wood}" stroke="${burn}" stroke-width="2.4" filter="url(#lift)"/>`;
+  if (state !== 3) g += `<g>`;
+  if (state >= 1) {
+    g += `<path d="${star(cx, cy + 4, 30)}" fill="${s.engr}"/>`;
+    g += `<circle cx="${cx}" cy="${cy}" r="${R - 10}" fill="none" stroke="${s.engrLine}" stroke-width="2"/>`;
+  } else {
+    g += `<path d="${star(cx, cy + 4, 30)}" fill="none" stroke="${s.plan}" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+    g += `<circle cx="${cx}" cy="${cy}" r="${R - 10}" fill="none" stroke="${s.plan}" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+  }
+  const holeY = cy - R + 13;
+  if (state >= 2) g += `<circle cx="${cx}" cy="${holeY}" r="6" fill="${s.hole}" stroke="${burn}" stroke-width="1.5"/>`;
+  else g += `<circle cx="${cx}" cy="${holeY}" r="6" fill="none" stroke="${s.cutin}" stroke-width="1.6" stroke-dasharray="5 2.5"/>`;
+  if (state === 2) {
+    g += `<path d="M ${cx + R} ${cy} A ${R} ${R} 0 0 1 ${cx - R * .5} ${cy + R * .866}" fill="none" stroke="${burn}" stroke-width="2.6"/>`;
+    g += `<path d="M ${cx - R * .5} ${cy + R * .866} A ${R} ${R} 0 1 1 ${cx + R} ${cy}" fill="none" stroke="${s.cut}" stroke-width="1.8" stroke-dasharray="7 3"/>`;
+  } else if (state < 2) g += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${s.cut}" stroke-width="1.8" stroke-dasharray="7 3"/>`;
+  g += `</g>`;
+  return g;
+}
+const S = {
+  a: { wood: '#e2b77c', grain: '#cf9e5f', burn: '#5a3416', hole: '#3d4a4a', engr: '#5a3416', engrLine: '#7a4a22', plan: '#8a5a2a', cut: '#e23b3b', cutin: '#b43fd1',
+       body: '#5fb8a6', bodyDark: '#3d8f7f', bed: '#2f3b3b', bedLine: '#465656', rail: '#f6f0e4', railDark: '#c9bfae', head: '#e8603c', glow: '#ff7a3c', bg: '#cfe7e0', smoke: '#ffffff' },
+  b: { wood: '#d9ae73', grain: '#c0915a', burn: '#2a1608', hole: '#050608', engr: '#2a170a', engrLine: '#4a2c14', plan: '#7a5530', cut: '#ff4d5e', cutin: '#e05cff',
+       body: '#1b1f28', bodyDark: '#0e1016', bed: '#0c0e13', bedLine: '#232a36', rail: '#9aa4b5', railDark: '#5b6475', head: '#2a303c', glow: '#ff6a2b', bg: '#07080b', smoke: '#c8d0dc' },
+  c: { wood: 'none', grain: '#ffffff22', burn: '#ffd23f', hole: '#0b2a57', engr: '#eaf4ff55', engrLine: '#eaf4ff', plan: '#9cc3ee', cut: '#ff6b6b', cutin: '#ff8cf0',
+       body: 'none', bodyDark: '#7fb6f0', bed: 'none', bedLine: '#7fb6f055', rail: '#eaf4ff', railDark: '#7fb6f0', head: '#ffd23f', glow: '#ffd23f', bg: '#0f3166', smoke: '#eaf4ff' },
+}[st];
+let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>
+  <pattern id="hex" width="14" height="12.1" patternUnits="userSpaceOnUse"><path d="M3.5 0 L10.5 0 L14 6.05 L10.5 12.1 L3.5 12.1 L0 6.05 Z" fill="none" stroke="${S.bedLine}" stroke-width="1"/></pattern>
+  <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${S.glow}"/><stop offset="1" stop-color="${S.glow}" stop-opacity="0"/></radialGradient>
+  <linearGradient id="railg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${S.rail}"/><stop offset="1" stop-color="${S.railDark}"/></linearGradient>
+  <filter id="lift" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="3" dy="7" stdDeviation="4" flood-color="#000" flood-opacity=".45"/></filter>
+  <filter id="blur"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>`;
+svg += `<rect width="${W}" height="${H}" fill="${S.bg}"/>`;
+if (st === 'a') {
+  // mesa de taller con tablones
+  for (let i = 0; i < 8; i++) svg += `<rect x="0" y="${i * 90}" width="${W}" height="88" fill="${i % 2 ? '#d7ece6' : '#cbe4dd'}"/>`;
+  svg += `<g opacity=".9"><rect x="22" y="${H - 120}" width="90" height="56" rx="6" fill="#fff8ec" stroke="#3a2a1c" stroke-width="2" transform="rotate(-8 60 ${H - 90})"/><text x="34" y="${H - 84}" font-family="Segoe UI" font-weight="700" font-size="13" fill="#a0623a" transform="rotate(-8 60 ${H - 90})">¡a la 1ª!</text></g>`;
+}
+if (st === 'c') {
+  svg += `<g stroke="#7fb6f0" stroke-width="1" fill="none" opacity=".6"><path d="M40 20 H600 M40 14 V26 M600 14 V26"/><text x="300" y="16" fill="#9cc3ee" stroke="none" font-family="Consolas" font-size="12">600 mm</text></g>`;
+}
+// cuerpo de la máquina
+const mx = 40, my = 40, mw = 560, mh = 610;
+if (st === 'a') svg += `<rect x="${mx - 6}" y="${my + 8}" width="${mw + 12}" height="${mh}" rx="34" fill="#3a2a1c" opacity=".18"/>`;
+svg += `<rect x="${mx}" y="${my}" width="${mw}" height="${mh}" rx="${st === 'a' ? 30 : st === 'b' ? 14 : 0}" fill="${S.body}" stroke="${st === 'a' ? '#3a2a1c' : S.bodyDark}" stroke-width="${st === 'a' ? 3 : 2}"/>`;
+if (st === 'b') svg += `<rect x="${mx + 2}" y="${my + 2}" width="${mw - 4}" height="40" rx="12" fill="#ffffff08"/>`;
+// cama de panal
+const bx = mx + 34, by = my + 44, bw = mw - 68, bh = mh - 88;
+svg += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="${st === 'a' ? 12 : 4}" fill="${S.bed}" stroke="${st === 'a' ? '#3a2a1c' : S.bodyDark}" stroke-width="${st === 'a' ? 2.5 : 1}"/>`;
+svg += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="${st === 'a' ? 12 : 4}" fill="url(#hex)"/>`;
+// plancha de madera
+const px = bx + 26, py = by + 30, pw = bw - 52, ph = bh - 60;
+if (st === 'c') svg += `<rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="#ffffff08" stroke="#eaf4ff" stroke-width="1.5"/>`;
+else {
+  svg += `<rect x="${px + 4}" y="${py + 6}" width="${pw}" height="${ph}" fill="#000" opacity=".25" filter="url(#blur)"/>`;
+  svg += `<rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="3" fill="${S.wood}" ${st === 'a' ? 'stroke="#3a2a1c" stroke-width="2"' : ''}/>`;
+  for (let i = 0; i < 9; i++) svg += `<path d="M${px} ${py + 30 + i * 52} C ${px + pw * .3} ${py + 18 + i * 52}, ${px + pw * .6} ${py + 46 + i * 52}, ${px + pw} ${py + 28 + i * 52}" stroke="${S.grain}" stroke-width="${i % 3 ? 1.2 : 2.4}" fill="none" opacity=".7"/>`;
+}
+// medallas en distintas fases
+const cols = [px + 100, px + 290], rows = [py + 110, py + 300];
+svg += medal(cols[0], rows[0], 3, S) + medal(cols[1], rows[0], 2, S) + medal(cols[0], rows[1], 1, S) + medal(cols[1], rows[1], 0, S);
+// humo
+if (st !== 'c') svg += `<g opacity=".35" filter="url(#blur)"><circle cx="${cols[1] - 40}" cy="${rows[0] + 40}" r="16" fill="${S.smoke}"/><circle cx="${cols[1] - 24}" cy="${rows[0] + 22}" r="12" fill="${S.smoke}"/></g>`;
+// pórtico (raíl X) y cabezal sobre el punto que se corta
+const hx = cols[1] - 29, hy = rows[0] + 50;
+svg += `<rect x="${mx + 10}" y="${hy - 13}" width="${mw - 20}" height="26" rx="${st === 'a' ? 13 : 4}" fill="${st === 'c' ? 'none' : 'url(#railg)'}" stroke="${st === 'a' ? '#3a2a1c' : S.railDark}" stroke-width="${st === 'a' ? 2.5 : 1.2}"/>`;
+if (st !== 'c') svg += `<rect x="${mx + 10}" y="${hy + 13}" width="${mw - 20}" height="6" fill="#000" opacity=".2"/>`;
+svg += `<circle cx="${hx}" cy="${hy + 2}" r="40" fill="url(#glow)" opacity="${st === 'c' ? .35 : .9}"/>`;
+svg += `<rect x="${hx - 22}" y="${hy - 24}" width="44" height="40" rx="${st === 'a' ? 10 : 5}" fill="${st === 'c' ? 'none' : S.head}" stroke="${st === 'a' ? '#3a2a1c' : st === 'b' ? '#ff6a2b' : '#ffd23f'}" stroke-width="${st === 'a' ? 2.5 : 1.5}"/>`;
+if (st === 'b') svg += `<rect x="${hx - 16}" y="${hy - 18}" width="32" height="6" rx="3" fill="#ff6a2b" opacity=".8"/>`;
+if (st === 'a') svg += `<circle cx="${hx - 9}" cy="${hy - 12}" r="3" fill="#fff"/>`;
+svg += `<circle cx="${hx}" cy="${hy + 2}" r="4" fill="#fff"/>`;
+// chispas
+for (let i = 0; i < 7; i++) { const a = -2.4 + i * 0.5, L = 10 + (i % 3) * 7; svg += `<path d="M${hx} ${hy + 2} L${(hx + Math.cos(a) * L).toFixed(1)} ${(hy + 2 + Math.sin(a) * L).toFixed(1)}" stroke="${st === 'c' ? '#ffd23f' : '#ffd27a'}" stroke-width="1.6" stroke-linecap="round"/>`; }
+// raíles laterales (Y)
+for (const x of [mx + 14, mx + mw - 26]) svg += `<rect x="${x}" y="${my + 46}" width="12" height="${mh - 92}" rx="6" fill="${st === 'c' ? 'none' : S.railDark}" stroke="${st === 'a' ? '#3a2a1c' : S.railDark}" stroke-width="${st === 'a' ? 2 : 1}" opacity="${st === 'b' ? .7 : 1}"/>`;
+// cotas en el plano técnico
+if (st === 'c') svg += `<g font-family="Consolas" font-size="12" fill="#ffd23f"><text x="${cols[1] + 66}" y="${rows[0] - 50}">Ø 116</text><path d="M${cols[1] + 58} ${rows[0] - 58} H${cols[1] + 64}" stroke="#ffd23f"/><text x="${px + 6}" y="${py - 8}">PLANCHA 3 mm · 1:2</text></g>`;
+// panel de mando de la máquina
+const label = { a: '● Cortando… 2 de 4', b: 'CORTANDO · CAPA 4 · CORTE EXTERIOR', c: 'OP 4/4 · CORTE EXT · 100% · 6 mm/s' }[st];
+svg += `<g font-family="${st === 'c' ? 'Consolas' : st === 'b' ? 'Bahnschrift, Segoe UI' : 'Segoe UI'}" font-weight="700" font-size="14">
+  <rect x="${mx + 20}" y="${my + mh - 36}" width="${st === 'b' ? 300 : 230}" height="26" rx="${st === 'a' ? 13 : 3}" fill="${st === 'a' ? '#fff8ec' : st === 'b' ? '#000' : 'none'}" stroke="${st === 'a' ? '#3a2a1c' : st === 'b' ? '#ff6a2b66' : '#ffd23f'}" stroke-width="${st === 'a' ? 2 : 1}"/>
+  <text x="${mx + 34}" y="${my + mh - 18}" fill="${st === 'a' ? '#3a2a1c' : st === 'b' ? '#ff9a6a' : '#ffd23f'}">${label}</text></g>`;
+svg += `</svg>`;
+document.getElementById('stage').innerHTML = svg;
+</script>
+</body>
+</html>

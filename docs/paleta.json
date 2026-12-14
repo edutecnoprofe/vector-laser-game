@@ -1,18 +1,22 @@
 {
   "palette": {
-    "grafito": "#13161d",
-    "panel": "#1d222c",
-    "panel2": "#262c38",
-    "linea": "#38404f",
-    "texto": "#eef1f6",
-    "texto2": "#a6afc0",
-    "laser": "#ff6a2b",
+    "crema": "#efe3cf",
+    "tarjeta": "#fffaf2",
+    "tarjeta2": "#fbf1e1",
+    "borde": "#e6d3b5",
+    "relieve": "#dcc6a3",
+    "tinta": "#3a2a1c",
+    "tinta2": "#8a7258",
+    "laser": "#e8603c",
+    "laserCanto": "#b9462a",
+    "mesa": "#cfe7e0",
+    "maquina": "#5fb8a6",
+    "cama": "#2f3b3b",
     "madera": "#d8b27a",
-    "papel": "#f6efe1",
-    "estrella": "#ffcc4d",
-    "bien": "#4cc38a",
-    "aviso": "#ffc24d",
-    "error": "#ff6b6b",
+    "estrella": "#f2a516",
+    "bien": "#2f8a5a",
+    "aviso": "#b8701a",
+    "error": "#c63b3b",
     "corteExterior": "#e63946",
     "corteInterior": "#c43be0",
     "grabadoLinea": "#2f80ed",
@@ -20,6 +24,6 @@
   },
   "properties": {
     "--font-ui": "\"Segoe UI\", system-ui, -apple-system, Roboto, sans-serif",
-    "--font-tech": "Bahnschrift, \"DIN Alternate\", \"Segoe UI\", system-ui, sans-serif"
+    "--font-tech": "\"Segoe UI Variable Display\", \"Segoe UI\", system-ui, sans-serif"
   }
 }
