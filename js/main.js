@@ -173,9 +173,9 @@
           task: `<div class="side-box"><h4>Tu tarea</h4><div class="muted">${item.intro}</div>
             <ol class="goal-list"><li>Coloca <b>todas</b> las piezas dentro de la línea discontinua (3 mm del borde) y fuera de lo oscuro.</li>
             <li>Los <b style="color:#e0b040">halos amarillos</b> no se pueden pisar: así quedan 2 mm entre piezas. Si sale una raya roja con «1,2 mm», sepáralas.</li>
-            <li>Deja el <b style="color:#43aa8b">retal libre verde</b> lo más grande posible: júntalas hacia un lado.</li></ol>
+            <li>Deja los <b style="color:#43aa8b">retales verdes</b> lo más grandes posible: junta las piezas y no dejes huecos sueltos.</li></ol>
             <div class="muted">★ todas bien · ★ ${Math.round(item.use[0] * 100)} % · ★ ${Math.round(item.use[1] * 100)} % de aprovechamiento</div></div>
-            <div class="side-box"><h4>¿Cómo se calcula?</h4><div class="muted">Aprovechamiento = área de las piezas ÷ plancha gastada. La plancha gastada es todo lo libre que <b>no</b> queda dentro del retal verde, porque esos trocitos sueltos acaban en la basura.</div></div>`,
+            <div class="side-box"><h4>¿Cómo se calcula?</h4><div class="muted">Aprovechamiento = área de las piezas ÷ plancha gastada. La plancha gastada es todo lo libre que <b>no</b> queda dentro de los <b>dos retales verdes</b> (los dos rectángulos libres más grandes, de al menos 15 × 15 mm), porque los trocitos sueltos acaban en la basura.</div></div>`,
           onDone: (res) => nestResult(res) });
       } else {
         current.view = new Nest({ level: item, state: current.nest, host: stage, side, material: item.material, sheet: item.sheet,
@@ -236,8 +236,8 @@
       { title: 'La bandeja', text: 'Arrastra cada pieza desde aquí hasta la plancha. El número indica cuántas te quedan.', rect: () => svgZone(true) },
       { title: 'Regla 1: separación de 2 mm', text: 'El láser quema un poco alrededor. Cada pieza lleva un <b>halo amarillo de 1 mm</b>. Los halos pueden <b>tocarse</b>, pero no <b>pisarse</b>.' + EX_GAP, el: () => q('#stage .canvas-wrap') },
       { title: 'Regla 2: nada de solapes', text: 'Una pieza en <b style="color:#e63946">rojo</b> está encima de otra, fuera de la plancha o sobre lo oscuro. Así no se puede cortar.', el: () => q('#stage .canvas-wrap') },
-      { title: 'Gastar poco: el retal verde', text: 'Cuando colocas piezas aparece un <b style="color:#2f9e6e">rectángulo verde</b>: es el trozo grande que sobra y se puede guardar para otro trabajo. Lo demás que queda suelto acaba en la basura.' + EX_LEFT, el: () => q('#stage .canvas-wrap') },
-      { title: 'Aprovechamiento', text: 'Aprovechamiento = área de las piezas ÷ plancha gastada (todo lo libre que <b>no</b> queda en el retal verde). Para subirlo, <b>junta las piezas hacia un lado</b> y <b>gíralas con R</b> para que encajen. Aquí ves el valor en directo y lo que necesitas para cada estrella.', el: () => q('#nest-stats') },
+      { title: 'Gastar poco: el retal verde', text: 'Cuando colocas piezas aparecen hasta <b style="color:#2f9e6e">dos rectángulos verdes</b>: son los trozos grandes que sobran y se pueden guardar para otro trabajo (si miden al menos 15 × 15 mm). Lo demás que queda suelto acaba en la basura.' + EX_LEFT, el: () => q('#stage .canvas-wrap') },
+      { title: 'Aprovechamiento', text: 'Aprovechamiento = área de las piezas ÷ plancha gastada (todo lo libre que <b>no</b> queda en los retales verdes). Para subirlo, <b>junta las piezas hacia un lado</b> y <b>gíralas con R</b> para que encajen. Aquí ves el valor en directo y lo que necesitas para cada estrella.', el: () => q('#nest-stats') },
       { title: 'Mover y girar', text: 'Haz clic en una pieza para seleccionarla.<br><kbd>R</kbd>: la gira 90°.<br>Flechas: la mueven 1 mm.<br><kbd>Supr</kbd>: la devuelve a la bandeja.', el: () => q('#stage .toolbar') },
       { title: 'Si te atascas', text: '<b>💡 Pista</b> enseña durante unos segundos una colocación sencilla. Si la usas, la tercera estrella ya no cuenta: tienes que mejorarla tú. Cuando estés listo, pulsa <b>¡CORTAR!</b>', els: () => btnsWith('Pista', 'CORTAR') },
     ],
@@ -333,7 +333,7 @@
       ${row(s1, 'Todas las piezas salen bien', 'Mira abajo qué pieza falló y por qué.')}
       ${row(s2, `Aprovechamiento ${Math.round(res.util * 100)} % (★ desde ${Math.round(it.use[0] * 100)} %)`, s1 ? 'Junta más las piezas (sin bajar de 2 mm) y ocupa un rectángulo lo más pequeño posible.' : 'Primero, que todas las piezas salgan bien.')}
       ${row(s3, `Encaje experto (★ desde ${Math.round(it.use[1] * 100)} %${res.usedHint ? ', sin usar la pista' : ''})`, !s1 ? 'Primero, que todas las piezas salgan bien.' : res.usedHint && res.util >= it.use[1] ? 'Lo has conseguido, pero con la 💡 Pista. Repite sin ella.' : 'Gira piezas con R para encajar unas en los huecos de otras, pega las filas a 2 mm (halos tocándose) y aprovecha los rincones junto a la zona oscura.')}
-      ${res.leftover ? `<div class="muted">Retal libre que queda: ${res.leftover.w} × ${res.leftover.h} mm</div>` : ''}
+      ${res.leftover && res.leftover.length ? `<div class="muted">Retales que se guardan: ${res.leftover.map((r) => `${r.w} × ${r.h} mm`).join(' y ')}</div>` : ''}
       <h3>Qué ha pasado</h3>${defectList(res.ev, res.nestDefects)}${rulesHTML(fresh)}`,
       [['Recolocar', '', () => { closeModal(); current.nest = { copies: current.nest.copies.map((c) => Object.assign({}, c)), used: current.nest.used }; phase('nest'); }],
        ['Empezar de cero', '', () => { closeModal(); current.nest = {}; phase('nest'); }], nextButton()]);

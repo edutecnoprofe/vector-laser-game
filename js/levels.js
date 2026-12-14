@@ -50,7 +50,7 @@
       tools: ['rect', 'polygon', 'ellipse', 'union', 'difference'], target: house, par: 2,
       extras: () => [{ id: 'ventana', name: 'Trayecto', kind: 'path', closed: true, mp: R(52, 54, 16, 14), want: ['line', 'fill'], badCut: 'island', label: 'la ventana', islandMsg: 'La ventana se ha cortado y se ha caído: ¡ahora hay un agujero!' }],
       sheet: { w: 300, h: 180, used: [[[0, 0], [70, 0], [58, 60], [30, 120], [0, 135], [0, 0]]] },
-      goodUse: 0.48,
+      goodUse: 0.51,
     },
     posavasos: {
       id: 'posavasos', title: 'Posavasos hoja', client: 'Bar Sol', clientRole: 'cafetería del barrio', avatar: '#f2cc8f',
@@ -62,7 +62,7 @@
         { id: 'texto', name: 'Texto «SOL»', kind: 'text', text: 'SOL', box: { x: 46.6, y: 35, cell: 1.6 }, want: ['fill'] },
       ],
       sheet: { w: 300, h: 180, used: [[[300, 0], [300, 70], [250, 55], [215, 0], [300, 0]]] },
-      goodUse: 0.49,
+      goodUse: 0.52,
     },
     cartel: {
       id: 'cartel', title: 'Cartel con nombre', client: 'Pablo', clientRole: 'alumno de 3º B', avatar: '#81b29a',
@@ -75,7 +75,7 @@
       ],
       duplicateContour: true,
       sheet: { w: 300, h: 180, used: [[[0, 180], [0, 95], [90, 120], [140, 180], [0, 180]]] },
-      goodUse: 0.33,
+      goodUse: 0.47,
     },
     peces: {
       id: 'peces', title: 'Peces para un móvil', client: 'Marta', clientRole: 'profe de Plástica', avatar: '#3d5a80',
@@ -84,7 +84,7 @@
       tools: ['rect', 'polygon', 'ellipse', 'union', 'difference', 'intersection', 'nodes'], target: fish, par: 2,
       extras: () => [{ id: 'escamas', name: 'Trayecto', kind: 'path', closed: false, lines: [[[50, 40], [55, 46], [50, 52]], [[58, 40], [63, 46], [58, 52]], [[54, 50], [59, 56], [54, 62]]], want: ['line'], badCut: 'slit' }],
       sheet: { w: 300, h: 180, used: [[[120, 0], [210, 0], [190, 40], [140, 45], [120, 0]]] },
-      goodUse: 0.41,
+      goodUse: 0.44,
     },
     medalla: {
       id: 'medalla', title: 'Medallas del torneo', client: 'Iván', clientRole: 'entrenador de baloncesto', avatar: '#e9c46a',
@@ -113,13 +113,13 @@
   const pennant = () => mp([[[G.node(0, 0), G.node(40, 0), G.node(20, 42)]]]);
   const coaster = () => E(20, 20, 18);
   const NEST = [
-    { id: 'n-rect', title: 'Etiquetas', intro: 'Empieza fácil: rectángulos en una plancha nueva. Júntalos en una esquina respetando la separación.', material: 'contrachapado', sheet: { w: 170, h: 110, used: [] }, pieces: [{ shape: label, count: 6 }], use: [0.61, 0.74] },
-    { id: 'n-tiras', title: 'Tiras para cajas', intro: 'La plancha ya está empezada. Gira las tiras con R si así caben mejor.', material: 'contrachapado', sheet: { w: 200, h: 130, used: [[[0, 0], [70, 0], [0, 55], [0, 0]]] }, pieces: [{ shape: strip, count: 7 }], use: [0.48, 0.58] },
-    { id: 'n-discos', title: 'Posavasos redondos', intro: 'Los círculos dejan huecos entre sí. Si desplazas media pieza cada fila, encajan mejor.', material: 'carton', sheet: { w: 200, h: 130, used: [] }, pieces: [{ shape: coaster, count: 9 }], use: [0.51, 0.62] },
-    { id: 'n-banderines', title: 'Banderines', intro: 'Triángulos: si giras uno de cada dos (R dos veces = 180°), encajan como un puzle.', material: 'cartulina', sheet: { w: 220, h: 120, used: [] }, pieces: [{ shape: pennant, count: 10 }], use: [0.45, 0.55] },
-    { id: 'n-casas', title: 'Seis casitas', intro: 'Formas más complicadas en una plancha empezada.', material: 'contrachapado', sheet: { w: 220, h: 150, used: [[[0, 0], [45, 0], [30, 60], [0, 75], [0, 0]]] }, pieces: [{ shape: house, count: 6 }], use: [0.44, 0.54] },
-    { id: 'n-mezcla', title: 'Carteles y posavasos', intro: 'Dos tipos de pieza: coloca primero las grandes y rellena los huecos con las pequeñas.', material: 'contrachapado', sheet: { w: 300, h: 180, used: [[[300, 180], [300, 110], [240, 140], [220, 180], [300, 180]]] }, pieces: [{ shape: plaque, count: 2 }, { shape: disc, count: 6 }], use: [0.34, 0.42] },
-    { id: 'n-gran', title: 'El gran pedido', intro: 'Prueba final: cuatro tipos de pieza.', material: 'contrachapado', sheet: { w: 300, h: 180, used: [[[100, 0], [170, 0], [150, 50], [110, 40], [100, 0]]] }, pieces: [{ shape: house, count: 3 }, { shape: heart, count: 3 }, { shape: leaf, count: 3 }, { shape: disc, count: 3 }], use: [0.45, 0.55] },
+    { id: 'n-rect', title: 'Etiquetas', intro: 'Empieza fácil: rectángulos en una plancha nueva. Júntalos en una esquina respetando la separación.', material: 'contrachapado', sheet: { w: 170, h: 110, used: [] }, pieces: [{ shape: label, count: 6 }], use: [0.68, 0.78] },
+    { id: 'n-tiras', title: 'Tiras para cajas', intro: 'La plancha ya está empezada. Gira las tiras con R si así caben mejor.', material: 'contrachapado', sheet: { w: 200, h: 130, used: [[[0, 0], [70, 0], [0, 55], [0, 0]]] }, pieces: [{ shape: strip, count: 7 }], use: [0.56, 0.64] },
+    { id: 'n-discos', title: 'Posavasos redondos', intro: 'Los círculos dejan huecos entre sí. Si desplazas media pieza cada fila, encajan mejor.', material: 'carton', sheet: { w: 200, h: 130, used: [] }, pieces: [{ shape: coaster, count: 9 }], use: [0.53, 0.61] },
+    { id: 'n-banderines', title: 'Banderines', intro: 'Triángulos: si giras uno de cada dos (R dos veces = 180°), encajan como un puzle.', material: 'cartulina', sheet: { w: 220, h: 120, used: [] }, pieces: [{ shape: pennant, count: 10 }], use: [0.49, 0.56] },
+    { id: 'n-casas', title: 'Seis casitas', intro: 'Formas más complicadas en una plancha empezada.', material: 'contrachapado', sheet: { w: 220, h: 150, used: [[[0, 0], [45, 0], [30, 60], [0, 75], [0, 0]]] }, pieces: [{ shape: house, count: 6 }], use: [0.50, 0.57] },
+    { id: 'n-mezcla', title: 'Carteles y posavasos', intro: 'Dos tipos de pieza: coloca primero las grandes y rellena los huecos con las pequeñas.', material: 'contrachapado', sheet: { w: 300, h: 180, used: [[[300, 180], [300, 110], [240, 140], [220, 180], [300, 180]]] }, pieces: [{ shape: plaque, count: 2 }, { shape: disc, count: 6 }], use: [0.49, 0.56] },
+    { id: 'n-gran', title: 'El gran pedido', intro: 'Prueba final: cuatro tipos de pieza.', material: 'contrachapado', sheet: { w: 300, h: 180, used: [[[100, 0], [170, 0], [150, 50], [110, 40], [100, 0]]] }, pieces: [{ shape: house, count: 3 }, { shape: heart, count: 3 }, { shape: leaf, count: 3 }, { shape: disc, count: 3 }], use: [0.48, 0.54] },
   ];
 
   const FULL = ['llavero', 'posavasos', 'cartel', 'peces'].map((k) => ORDERS[k]);

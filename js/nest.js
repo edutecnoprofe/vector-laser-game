@@ -240,18 +240,33 @@
     }
     return best;
   }
-  Nest.prototype.leftover = function () {
-    const { occ, W, H } = this.occupancy(MIN_GAP, this.state.copies.map((c) => this.pieceMP(c)));
-    return maxRect(occ, W, H);
+  // Dos retales: el rectángulo libre más grande y, quitándolo, el siguiente más grande.
+  // Solo cuentan si miden al menos MIN_OFFCUT mm de lado (si no, no sirven para otro trabajo).
+  const MIN_OFFCUT = 15;
+  function twoRects(occ, W, H) {
+    const out = [];
+    for (let k = 0; k < 2; k++) {
+      const r = maxRect(occ, W, H);
+      if (!r.a || Math.min(r.w, r.h) < MIN_OFFCUT) break;
+      out.push(r);
+      for (let y = r.y; y < r.y + r.h; y++) occ.fill(1, y * W + r.x, y * W + r.x + r.w);
+    }
+    return out;
+  }
+  Nest.prototype.leftovers = function (copies = this.state.copies) {
+    const { occ, W, H } = this.occupancy(MIN_GAP, copies.map((c) => this.pieceMP(c)));
+    return twoRects(occ, W, H);
   };
-  // Aprovechamiento = área de las piezas ÷ plancha gastada (todo lo libre que NO queda en el retal)
+  Nest.prototype.leftover = function () { return this.leftovers()[0] || null; };
+  // Aprovechamiento = área de las piezas ÷ plancha gastada (todo lo libre que NO queda en los dos retales)
   Nest.prototype.utilization = function () {
     if (!this.state.copies.length) return 0;
     const S = this.sheet;
     const pieces = this.state.copies.reduce((s, c) => s + G.areaMP(this.pieceMP(c)), 0);
     const usedA = this.state.used.length ? G.areaMP(this.state.used) : 0;
-    const left = this.leftover(); this.lastLeft = left;
-    return Math.min(1, pieces / Math.max(1, S.w * S.h - usedA - left.a));
+    const left = this.leftovers(); this.lastLeft = left;
+    const leftA = left.reduce((s, r) => s + r.a, 0);
+    return Math.min(1, pieces / Math.max(1, S.w * S.h - usedA - leftA));
   };
 
   // ---------- Colocación automática (para la pista y para calibrar) ----------
@@ -276,7 +291,7 @@
     for (const ti of order) {
       const { occ, W, H } = this.occupancy(MIN_GAP + 0.9, placed.map((c) => this.pieceMP(c)), MIN_EDGE + 1);
       const fits = (m, x, y) => { for (const [a, b] of m.edge) if (occ[(y + b) * W + x + a]) return false; for (const [a, b] of m.cells) if (occ[(y + b) * W + x + a]) return false; return true; };
-      // para cada giro, el primer hueco; luego se elige el que deja el retal libre más grande
+      // para cada giro, el primer hueco; luego se elige el que deja más retal aprovechable
       const cands = [];
       for (const rot of [0, 90, 180, 270]) {
         const m = maskOf(ti, rot);
@@ -288,8 +303,7 @@
       }
       if (!cands.length) { this.state.copies = saved; return null; }
       for (const c of cands) {
-        const o = this.occupancy(MIN_GAP, placed.concat([{ t: ti, x: c.x, y: c.y, rot: c.rot }]).map((k) => this.pieceMP(k)));
-        c.left = maxRect(o.occ, o.W, o.H).a;
+        c.left = this.leftovers(placed.concat([{ t: ti, x: c.x, y: c.y, rot: c.rot }])).reduce((s, r) => s + r.a, 0);
       }
       cands.sort((a, b) => (b.left - a.left) || (a.score - b.score));
       const best = cands[0];
@@ -331,13 +345,13 @@
     if (live) el('rect', { x: MIN_EDGE, y: MIN_EDGE, width: S.w - 2 * MIN_EDGE, height: S.h - 2 * MIN_EDGE, fill: 'none', stroke: 'rgba(80,50,20,0.55)', 'stroke-width': 0.4, 'stroke-dasharray': '2 1.5' }, this.gUsed);
     const an = this.analyze();
     this.lastAn = an;
-    // retal libre (verde)
+    // retales libres (verdes): los dos rectángulos aprovechables más grandes
     if (live && !light && this.state.copies.length) {
-      const L = this.leftover(); this.lastLeft = L;
-      if (L.a > 0) {
+      const Ls = this.leftovers(); this.lastLeft = Ls;
+      Ls.forEach((L, i) => {
         el('rect', { x: L.x + 0.3, y: L.y + 0.3, width: L.w - 0.6, height: L.h - 0.6, fill: 'rgba(67,170,139,0.14)', stroke: '#2f9e6e', 'stroke-width': 0.6, 'stroke-dasharray': '3 1.5', 'pointer-events': 'none' }, g);
-        el('text', { x: L.x + L.w / 2, y: L.y + L.h / 2, 'font-size': Math.min(7, L.w / 9, L.h / 3), fill: '#1f6e4c', 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'pointer-events': 'none', 'font-weight': 700 }, g).textContent = `Retal libre ${L.w} × ${L.h} mm`;
-      }
+        el('text', { x: L.x + L.w / 2, y: L.y + L.h / 2, 'font-size': Math.min(7, L.w / 11, L.h / 3), fill: '#1f6e4c', 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'pointer-events': 'none', 'font-weight': 700 }, g).textContent = `Retal ${i + 1}: ${L.w} × ${L.h} mm`;
+      });
     }
     for (const c of this.state.copies) {
       const mp = an.mps[this.state.copies.indexOf(c)], sel = c.id === this.selId, isBad = an.bad.has(c.id), isWarn = !!an.warn[c.id];
