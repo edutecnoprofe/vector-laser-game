@@ -77,7 +77,7 @@
     el('path', { d: 'M10 0 L0 0 0 10', fill: 'none', stroke: 'rgba(90,60,20,0.18)', 'stroke-width': 0.2 }, grid);
     const glow = el('radialGradient', { id: 'lg' }, defs);
     el('stop', { offset: 0, 'stop-color': '#fff' }, glow); el('stop', { offset: 0.3, 'stop-color': '#ff5a4e' }, glow); el('stop', { offset: 1, 'stop-color': '#ff5a4e', 'stop-opacity': 0 }, glow);
-    el('rect', { x: -8, y: -8, width: S.w + 16 + trayW, height: S.h + 16, fill: '#262b38' }, this.svg);
+    el('rect', { x: -8, y: -8, width: S.w + 16 + trayW, height: S.h + 16, fill: '#1a1e27' }, this.svg);
     el('rect', { x: -8, y: -8, width: S.w + 16, height: S.h + 16, fill: 'url(#hc3)' }, this.svg);
     el('rect', { x: 0, y: 0, width: S.w, height: S.h, fill: this.mat.color }, this.svg);
     for (let i = 0; i < Math.ceil(S.h / 20); i++) el('path', { d: `M0 ${10 + i * 20} Q${S.w / 2} ${4 + i * 20 + (i % 3) * 4} ${S.w} ${14 + i * 20}`, stroke: this.mat.grain, 'stroke-width': 0.8, fill: 'none', opacity: 0.6 }, this.svg);
@@ -90,7 +90,7 @@
     this.trays = [];
     if (!this.o.auto) {
       const tx = S.w + 12;
-      el('rect', { x: tx, y: 0, width: 76, height: S.h, rx: 4, fill: '#20242f', stroke: '#3a4152', 'stroke-width': 0.5 }, this.svg);
+      el('rect', { x: tx, y: 0, width: 76, height: S.h, rx: 4, fill: '#1d222c', stroke: '#38404f', 'stroke-width': 0.5 }, this.svg);
       el('text', { x: tx + 38, y: 8, 'font-size': 5, fill: '#cfd5e3', 'text-anchor': 'middle' }, this.svg).textContent = 'Bandeja';
       const slotH = (S.h - 12) / this.types.length;
       this.types.forEach((t, ti) => {

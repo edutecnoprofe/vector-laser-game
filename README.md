@@ -9,11 +9,11 @@ Juego educativo de navegador, en español, para aprender **diseño vectorial par
 | Minijuego | Se parece a | Qué se aprende | Retos |
 |---|---|---|---|
 | 1 · Diseño vectorial | Inkscape | Rectángulos, elipses y polígonos; Unión, Diferencia e Intersección; orden de apilado; campos X/Y/An/Al; herramienta de nodos para curvar segmentos | 8 bocetos (marco, casita, luna, hoja, corazón, cartel, flor, pez) |
-| 2 · Grabar y cortar | Falcon Design | Capas por color (rojo corta, azul marca, negro rellena); orden de las capas (primero grabar, luego cortar interiores y al final el contorno); trayectos abiertos, líneas duplicadas, texto sin convertir, islas y puentes; potencia, velocidad y pasadas de corte y de grabado; pruebas | 5 archivos de clientes |
+| 2 · Grabar y cortar | Falcon Design | Capas por color y código (CE rojo: corte exterior, CI magenta: corte interior, GL azul: marca, GR negro: rellena); orden de las capas (primero grabar, luego cortar interiores y al final el contorno); trayectos abiertos, líneas duplicadas, texto sin convertir, islas y puentes; potencia, velocidad y pasadas de corte y de grabado; pruebas | 5 archivos de clientes |
 | 3 · Aprovechar la plancha | Encaje (nesting) | Colocar y girar piezas con separación entre piezas (≥ 2 mm, se ve con un halo) y margen con el borde (≥ 3 mm). Aprovechamiento = área de piezas ÷ plancha gastada (lo que no queda en el retal libre más grande, en verde). Progresión: rectángulos → tiras → círculos → triángulos → formas complejas | 7 planchas |
 | Modo taller | Todo junto | Un encargo completo: diseñar → preparar → encajar → cortar | 4 encargos |
 
-La primera vez que se entra en cada minijuego aparece un **tutorial guiado** que señala cada control; el botón **❓ Tutorial** lo repite. Cada reto da hasta 3 ★, y cada estrella que falta dice qué hay que tocar para conseguirla (en *Grabar y cortar*, la tercera ★ se gana probando antes los mismos ajustes con los que se corta). El **Cuaderno del taller** se va llenando con las reglas que el alumno *ve pasar* en la máquina: piezas que se caen, bordes quemados, texto con otra letra, cartón que arde…
+La primera vez que se entra en cada minijuego aparece un **tutorial guiado** que señala cada control; el botón **❓ Tutorial** lo repite. Cada reto da hasta 3 ★, y cada estrella que falta dice qué hay que tocar para conseguirla (en *Grabar y cortar*: ★ todas las piezas se pueden entregar, ★★ además sin ningún aviso, ★★★ además se corta y se graba con ajustes que ya dieron ✔ en alguna prueba; el panel «Antes de enviar» lo va marcando en vivo y el resultado dice qué parte ya se tiene aunque falte la estrella anterior). El **Cuaderno del taller** se va llenando con las reglas que el alumno *ve pasar* en la máquina: piezas que se caen, bordes quemados, texto con otra letra, cartón que arde…
 
 ## Uso en clase
 
@@ -84,3 +84,7 @@ Desde la hoja también hay un menú **Haz y Corta → Reintentar notas pendiente
 ## Técnica
 
 HTML, CSS y JavaScript sin dependencias de servidor. Las operaciones booleanas usan [polygon-clipping](https://github.com/mfogel/polygon-clipping) (licencia MIT, en `lib/`). El juego se hizo con el sistema [Game-Anything](https://github.com/HKUDS/Game-Anything). Las notas de diseño están en [`docs/diseno.md`](docs/diseno.md).
+
+## Aspecto visual
+
+La guía de estilo está en `docs/estilo.md`. La paleta está en `docs/paleta.json`. Las capas no dependen solo del color: cada una lleva también un código (CE, CI, GL, GR), y el corte interior se dibuja discontinuo.

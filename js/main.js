@@ -18,11 +18,18 @@
   };
   const RULE_ORDER = Object.keys(RULES);
 
+  // Iconos de línea propios (no emojis): se ven igual en todos los ordenadores del aula
+  const MODE_ICONS = {
+    design: '<svg class="mode-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 38 C14 12 30 10 40 16"/><path d="M30 8 L40 16 L34 26" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="5" y="35" width="6" height="6" fill="currentColor"/><rect x="37" y="13" width="6" height="6" fill="currentColor"/><circle cx="30" cy="8" r="2.5"/><circle cx="34" cy="26" r="2.5"/></svg>',
+    prep: '<svg class="mode-svg" viewBox="0 0 48 48" fill="none" stroke-width="2.6" stroke-linejoin="round"><path d="M24 6 L42 15 L24 24 L6 15 Z" stroke="#2f80ed"/><path d="M6 24 L24 33 L42 24" stroke="#c43be0" stroke-dasharray="5 2.5"/><path d="M6 33 L24 42 L42 33" stroke="#e63946"/></svg>',
+    nest: '<svg class="mode-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4" y="6" width="40" height="36" rx="2" stroke-opacity=".5"/><rect x="9" y="11" width="14" height="12" fill="currentColor" fill-opacity=".35"/><circle cx="34" cy="17" r="6" fill="currentColor" fill-opacity=".35"/><path d="M9 37 L18 27 L27 37 Z" fill="currentColor" fill-opacity=".35"/><rect x="30" y="27" width="9" height="10" fill="currentColor" fill-opacity=".35"/></svg>',
+    full: '<svg class="mode-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="5" y="10" width="38" height="28" rx="3"/><path d="M5 18 H43"/><path d="M14 18 V26" stroke="#ff6a2b"/><circle cx="14" cy="28" r="2.4" fill="#ff6a2b" stroke="none"/><rect x="10" y="31" width="28" height="3" fill="#d8b27a" stroke="none"/></svg>',
+  };
   const MODES = {
-    design: { title: 'Minijuego 1 · Diseño vectorial', short: 'Diseño vectorial', icon: '✏️', soft: 'Inkscape', desc: 'Reproduce bocetos con formas, Unión, Diferencia, Intersección y nodos. Cuantas menos operaciones, mejor.', list: () => DESIGN_CHALLENGES },
-    prep: { title: 'Minijuego 2 · Preparar, grabar y cortar', short: 'Grabar y cortar', icon: '🔴', soft: 'Falcon Design', desc: 'Llegan archivos de clientes. Asigna capas, arregla errores, ordena grabados y cortes y ajusta la energía.', list: () => PREP_CHALLENGES.map((p) => Object.assign({}, ORDERS[p.order], { id: 'p-' + p.order, prep: p, copies: p.copies, duplicateContour: !!p.dup })) },
-    nest: { title: 'Minijuego 3 · Aprovechar la plancha', short: 'Aprovechar material', icon: '🧩', soft: 'Encaje', desc: 'Coloca piezas en planchas ya empezadas. Gira, encaja y deja separación suficiente.', list: () => NEST_CHALLENGES },
-    full: { title: 'Modo taller · Encargos completos', short: 'Encargos completos', icon: '🏭', soft: 'Todo junto', desc: 'Diseña, prepara y encaja el mismo encargo de principio a fin.', list: () => LEVELS },
+    design: { title: 'Minijuego 1 · Diseño vectorial', short: 'Diseño vectorial', icon: 'design', color: '#ff6a2b', soft: 'Inkscape', desc: 'Reproduce bocetos con formas, Unión, Diferencia, Intersección y nodos. Cuantas menos operaciones, mejor.', list: () => DESIGN_CHALLENGES },
+    prep: { title: 'Minijuego 2 · Preparar, grabar y cortar', short: 'Grabar y cortar', icon: 'prep', color: '#e63946', soft: 'Falcon Design', desc: 'Llegan archivos de clientes. Asigna capas, arregla errores, ordena grabados y cortes y ajusta la energía.', list: () => PREP_CHALLENGES.map((p) => Object.assign({}, ORDERS[p.order], { id: 'p-' + p.order, prep: p, copies: p.copies, duplicateContour: !!p.dup })) },
+    nest: { title: 'Minijuego 3 · Aprovechar la plancha', short: 'Aprovechar material', icon: 'nest', color: '#d8b27a', soft: 'Encaje', desc: 'Coloca piezas en planchas ya empezadas. Gira, encaja y deja separación suficiente.', list: () => NEST_CHALLENGES },
+    full: { title: 'Modo taller · Encargos completos', short: 'Encargos completos', icon: 'full', color: '#4cc38a', soft: 'Todo junto', desc: 'Diseña, prepara y encaja el mismo encargo de principio a fin.', list: () => LEVELS },
   };
 
   // Progreso en este navegador. Sin cuenta: 'hyc-save2'. Con cuenta de Google: uno por alumno
@@ -70,8 +77,8 @@
       $('board-title').textContent = 'Elige minijuego';
       for (const [m, info] of Object.entries(MODES)) {
         const n = MODES[m].list().length;
-        const d = document.createElement('div'); d.className = 'order';
-        d.innerHTML = `<div class="mode-icon">${info.icon}</div><div class="row"><b>${info.title}</b></div>
+        const d = document.createElement('div'); d.className = 'order'; d.style.setProperty('--mode', info.color);
+        d.innerHTML = `<div class="mode-icon">${MODE_ICONS[info.icon]}</div><div class="row"><b>${info.title}</b></div>
           <div class="muted">${info.desc}</div><div class="row"><span class="muted">${n} retos · como en ${info.soft}</span><span class="spacer"></span><span class="stars">★ ${modeStars(m)}/${n * 3}</span></div>`;
         const b = document.createElement('button'); b.className = 'primary'; b.textContent = 'Entrar';
         b.onclick = () => { Sound.click(); openMode = m; board(); };
@@ -216,7 +223,7 @@
       { title: 'Lo que pide el cliente', text: 'Léelo bien: qué tiene que ir <b>cortado</b>, qué <b>grabado como línea</b> y qué <b>relleno</b>. La máquina no adivina: hace lo que dice el archivo.', el: () => q('#cl-request') },
       { title: 'Vista de la máquina', text: 'Es el archivo tal como ha llegado. Haz clic en un trayecto para seleccionarlo. Si hay varios en el mismo sitio, vuelve a hacer clic para pasar al de debajo.', el: () => q('#stage .canvas-wrap') },
       { title: 'Trayectos del archivo', text: 'Aquí aparecen todos los trayectos, incluso los que se esconden debajo de otros. Fíjate si cada uno está <b>abierto</b> o <b>cerrado</b>. Al seleccionarlo, su ficha te avisa de cosas raras.', el: () => parentBox('#objlist') },
-      { title: 'Capas: qué hace la láser', text: 'Asigna cada trayecto a una capa:<br><b style="color:#ff7b84">Corte exterior</b>: el contorno de la pieza.<br><b style="color:#e77ae7">Corte interior</b>: agujeros y letras caladas.<br><b style="color:#6aa8ff">Grabado de línea</b>: marca solo la raya.<br><b>Grabado de relleno</b>: oscurece todo el interior.<br>Lo que se queda sin capa, la máquina se lo salta.', el: () => q('#layerbtns') },
+      { title: 'Capas: qué hace la láser', text: 'Asigna cada trayecto a una capa:<br><b style="color:#e63946">CE · Corte exterior</b> (rojo): el contorno de la pieza.<br><b style="color:#a92fc4">CI · Corte interior</b> (magenta, discontinuo): agujeros y letras caladas.<br><b style="color:#2f80ed">GL · Grabado de línea</b> (azul): marca solo la raya.<br><b>GR · Grabado de relleno</b> (negro): oscurece todo el interior.<br>Lo que se queda sin capa, la máquina se lo salta.', el: () => q('#layerbtns') },
       { title: 'Arreglar el archivo', text: '<b>Cerrar trayecto</b>: une el final con el principio.<br><b>Objeto a trayecto</b>: convierte un texto en dibujo. La tipografía no se cambia: al convertirla, la forma de las letras queda guardada y no cambia en otro ordenador.<br><b>Añadir puentes</b>: sujeta las islas de las letras (el centro de la O).<br><b>Eliminar trayecto</b>: borra lo que sobra, como una línea repetida.', el: () => q('#fixbtns') },
       { title: 'Orden de las capas', text: 'La máquina hace las capas de arriba abajo. Usa ↑ y ↓. La regla es: <b>primero grabar</b>, luego los <b>cortes interiores</b> y <b>al final el contorno</b>. Si la pieza se suelta antes de tiempo, se mueve.', el: () => parentBox('#orderlist') },
       { title: 'Energía del corte', text: 'Energía = <b>potencia ÷ velocidad × pasadas</b>. Con poca, no atraviesa. Con mucha en una sola pasada, quema o arde. Pulsa <b>Prueba de corte</b> hasta que salga ✔.', el: () => parentBox('#s-cpower') },
@@ -268,7 +275,8 @@
   function destroyView() { Tutorial.stop(); if (current && current.view && current.view.destroy) current.view.destroy(); current = null; }
   function defectList(ev, extra = []) {
     const lines = [];
-    for (const d of ev.defects) lines.push(`<li class="${d.sev === 'fatal' ? 'bad' : 'meh'}">${d.msg}${d.fix ? `<span class="tip">👉 ${d.fix}</span>` : ''}</li>`);
+    const sorted = [...ev.defects].sort((a, b) => (a.sev === 'fatal' ? 0 : 1) - (b.sev === 'fatal' ? 0 : 1));
+    for (const d of sorted) lines.push(`<li class="${d.sev === 'fatal' ? 'bad' : 'meh'}">${d.msg}${d.fix ? `<span class="tip">👉 ${d.fix}</span>` : ''}</li>`);
     for (const d of extra) { const f = NEST_FIX.find(([re]) => re.test(d)); lines.push(`<li class="bad">${d}${f ? `<span class="tip">👉 ${f[1]}</span>` : ''}</li>`); }
     if (!lines.length) lines.push('<li class="good">Todo perfecto: la máquina ha hecho justo lo que querías.</li>');
     return `<ul class="result-list">${lines.join('')}</ul>`;
@@ -292,18 +300,25 @@
 
   function prepResult(res) {
     const it = current.item, ev = res.ev;
-    const st = current.prep, usesEng = st.elements.some((e) => !e.deleted && (e.layer === 'fill' || e.layer === 'line'));
-    const cutOk = st.okCut === JSON.stringify(st.settings.cut), engOk = !usesEng || st.okEng === JSON.stringify(st.settings.eng);
-    const s1 = res.good === res.total, s2 = s1 && !ev.defects.length, s3 = s2 && cutOk && engOk;
+    const st = current.prep, t = prepTestsOk(st);
+    const nFatal = ev.defects.filter((d) => d.sev === 'fatal').length, nMeh = ev.defects.length - nFatal;
+    const c1 = res.good === res.total, c2 = !ev.defects.length, c3 = t.all;
+    const s1 = c1, s2 = s1 && c2, s3 = s2 && c3;
     const stars = [s1, s2, s3].filter(Boolean).length;
     const fresh = learn([...ev.rules, ...(current.prep.tests ? ['material'] : [])]);
     award(it.id, stars);
     mood(s2, res.good);
     $('cl-request').textContent = res.good === 0 ? '¿Y mis piezas? Así no me sirven…' : s2 ? '¡Perfectas! Justo lo que quería.' : 'Me las llevo… pero hay cosas que mejorar.';
+    // Cada fila dice si su condición se cumple, aunque la estrella anterior falte
+    const testTip = !t.cut ? 'Con los ajustes de corte con los que has cortado no hay ninguna «Prueba de corte» con ✔. Haz la prueba con esos ajustes (o vuelve a unos que ya dieron ✔).'
+      : 'Con los ajustes de grabado con los que has grabado no hay ninguna «Prueba de grabado» con ✔. Haz la prueba con esos ajustes (o vuelve a unos que ya dieron ✔).';
+    const line = (got, met, txt, tipMissing, blockedBy) => got ? row(true, txt)
+      : met ? row(false, `${txt} <span class="done">✔ esto ya lo tienes</span>`, `La estrella se suma cuando consigas ${blockedBy}.`)
+      : row(false, txt, tipMissing);
     modal(`<h2>${it.title}: ${res.good} de ${res.total} piezas buenas</h2><div class="bigstars">${starsHTML(stars)}</div>
-      ${row(s1, 'Todas las piezas se pueden entregar', 'Mira abajo los errores en rojo: cada uno dice qué tocar.')}
-      ${row(s2, 'Acabado perfecto, sin ningún defecto', 'Arregla también los avisos en amarillo.')}
-      ${row(s3, 'Como en un taller de verdad: probaste antes los ajustes con los que cortaste', !cutOk ? 'Haz una «Prueba de corte» con los ajustes finales y que salga ✔ (si cambias algo después, repite la prueba).' : 'Haz también una «Prueba de grabado» con los ajustes finales y que salga ✔.')}
+      ${line(s1, c1, 'Todas las piezas se pueden entregar', nFatal ? `Hay ${nFatal} error${nFatal === 1 ? '' : 'es'} en rojo abajo: cada uno dice qué tocar.` : 'Mira abajo qué ha fallado.')}
+      ${line(s2, c2, 'Acabado perfecto, sin ningún aviso', nMeh ? `Hay ${nMeh} aviso${nMeh === 1 ? '' : 's'} en amarillo abajo: cada uno dice qué tocar.` : 'Arregla los errores en rojo de abajo.', 'la primera')}
+      ${line(s3, c3, 'Como en un taller de verdad: cortaste con ajustes que ya habías probado', testTip, s1 ? 'la segunda (sin avisos)' : 'las dos primeras')}
       <h3>Qué ha pasado en la máquina</h3>${defectList(ev)}${rulesHTML(fresh)}`,
       [['Corregir el archivo', '', () => { closeModal(); phase('prep'); }], nextButton()]);
   }

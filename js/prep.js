@@ -3,7 +3,7 @@
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
   const LAYER = { cutOut: 'Corte exterior', cutIn: 'Corte interior', line: 'Grabado de línea', fill: 'Grabado de relleno' };
-  const COLOR = { cutOut: '#e63946', cutIn: '#d63bd6', line: '#1d70d6', fill: '#111' };
+  const COLOR = { cutOut: '#e63946', cutIn: '#c43be0', line: '#2f80ed', fill: '#111' };
   const isCut = (l) => l === 'cutOut' || l === 'cutIn';
 
   // Construye la lista de objetos del archivo a partir del diseño del alumno y los extras del cliente
@@ -35,6 +35,16 @@
     let n = 1;
     for (const e of els) { if (!e.name || e.name === 'Trayecto') e.name = 'Trayecto ' + n; n++; e.layer = null; }
     return els;
+  }
+
+  const key = (o) => JSON.stringify({ power: o.power, speed: o.speed, passes: o.passes });
+  function remember(state, list, settings) { state[list] = state[list] || []; const k = key(settings); if (!state[list].includes(k)) state[list].push(k); }
+  // ¿Los ajustes finales son unos que ya dieron ✔ en una prueba?
+  function testsOk(state) {
+    const usesEng = state.elements.some((e) => !e.deleted && (e.layer === 'fill' || e.layer === 'line'));
+    const cut = (state.okCuts || []).includes(key(state.settings.cut));
+    const eng = (state.okEngs || []).includes(key(state.settings.eng));
+    return { cut, eng, usesEng, all: cut && (!usesEng || eng) };
   }
 
   function energy(settings, mat) {
@@ -77,8 +87,8 @@
     this.svg = el('svg', { class: 'canvas', viewBox: `${b.x - pad} ${b.y - pad} ${b.w + pad * 2} ${b.h + pad * 2}` });
     const defs = el('defs', {}, this.svg);
     const pat = el('pattern', { id: 'hc2', width: 3, height: 2.6, patternUnits: 'userSpaceOnUse' }, defs);
-    el('path', { d: 'M0.75 0 L2.25 0 L3 1.3 L2.25 2.6 L0.75 2.6 L0 1.3 Z', fill: 'none', stroke: '#3a4152', 'stroke-width': 0.15 }, pat);
-    el('rect', { x: b.x - pad * 3, y: b.y - pad * 3, width: b.w + pad * 6, height: b.h + pad * 6, fill: '#262b38' }, this.svg);
+    el('path', { d: 'M0.75 0 L2.25 0 L3 1.3 L2.25 2.6 L0.75 2.6 L0 1.3 Z', fill: 'none', stroke: '#2f3645', 'stroke-width': 0.15 }, pat);
+    el('rect', { x: b.x - pad * 3, y: b.y - pad * 3, width: b.w + pad * 6, height: b.h + pad * 6, fill: '#1a1e27' }, this.svg);
     el('rect', { x: b.x - pad * 3, y: b.y - pad * 3, width: b.w + pad * 6, height: b.h + pad * 6, fill: 'url(#hc2)' }, this.svg);
     el('rect', { x: b.x - pad + 2, y: b.y - pad + 2, width: b.w + pad * 2 - 4, height: b.h + pad * 2 - 4, fill: this.mat.color, rx: 0.5 }, this.svg);
     this.g = el('g', {}, this.svg);
@@ -96,8 +106,8 @@
       <div class="side-box"><h4>Trayectos del archivo</h4><div class="objlist" id="objlist"></div></div>
       <div class="side-box"><h4 id="sel-title">Nada seleccionado</h4><div class="props" id="props"></div>
         <div class="layerbtns" id="layerbtns">
-          <button data-l="cutOut" class="cutOut">■ Corte exterior</button><button data-l="cutIn" class="cutIn">■ Corte interior</button>
-          <button data-l="line" class="line">■ Grabado línea</button><button data-l="fill" class="fill">■ Grabado relleno</button>
+          <button data-l="cutOut" class="cutOut"><b>CE</b> Corte exterior</button><button data-l="cutIn" class="cutIn"><b>CI</b> Corte interior</button>
+          <button data-l="line" class="line"><b>GL</b> Grabado línea</button><button data-l="fill" class="fill"><b>GR</b> Grabado relleno</button>
           <button data-l="none">Sin procesar</button>
         </div>
         <div class="layerbtns" id="fixbtns">
@@ -105,17 +115,18 @@
           <button data-f="bridges">Añadir puentes</button><button data-f="delete">Eliminar trayecto</button>
         </div></div>
       <div class="side-box"><h4>Orden de las capas en la máquina</h4><div class="muted">La láser hace las capas de arriba abajo.</div><div class="objlist" id="orderlist"></div></div>
-      <div class="side-box"><h4><span style="color:#ff7b84">■</span><span style="color:#e77ae7">■</span> Capas de corte · ${this.mat.name}</h4>
+      <div class="side-box"><h4>Capas de corte (CE, CI) · ${this.mat.name}</h4>
         <div class="slider"><span>Potencia</span><input type="range" id="s-cpower" min="10" max="100" step="5"><output id="o-cpower"></output></div>
         <div class="slider"><span>Velocidad</span><input type="range" id="s-cspeed" min="1" max="60" step="1"><output id="o-cspeed"></output></div>
         <div class="slider"><span>Pasadas</span><input type="range" id="s-cpasses" min="1" max="3" step="1"><output id="o-cpasses"></output></div>
         <button id="btn-test">Prueba de corte (gasta un trocito de plancha)</button></div>
-      <div class="side-box"><h4><span style="color:#6aa8ff">■</span> Capas de grabado</h4>
+      <div class="side-box"><h4>Capas de grabado (GL, GR)</h4>
         <div class="slider"><span>Potencia</span><input type="range" id="s-epower" min="5" max="100" step="5"><output id="o-epower"></output></div>
         <div class="slider"><span>Velocidad</span><input type="range" id="s-espeed" min="5" max="200" step="5"><output id="o-espeed"></output></div>
         <button id="btn-etest">Prueba de grabado</button>
         <div class="muted">${this.mat.tip}</div>
-        <div class="testres" id="testres">Sin pruebas todavía.</div></div>`;
+        <div class="testres" id="testres">Sin pruebas todavía.</div></div>
+      <div class="side-box"><h4>Antes de enviar</h4><ul class="checklist" id="prepcheck"></ul></div>`;
     lay.appendChild(panel);
     this.host.appendChild(lay);
     this.panel = panel;
@@ -126,7 +137,7 @@
     const bind2 = (id, obj, key, fmt) => {
       const i = panel.querySelector('#s-' + id), o = panel.querySelector('#o-' + id);
       i.value = obj[key]; o.textContent = fmt(obj[key]);
-      i.oninput = () => { obj[key] = +i.value; o.textContent = fmt(obj[key]); };
+      i.oninput = () => { obj[key] = +i.value; o.textContent = fmt(obj[key]); this.renderCheck(); };
     };
     bind2('cpower', st.cut, 'power', (v) => v + ' %');
     bind2('cspeed', st.cut, 'speed', (v) => v + ' mm/s');
@@ -137,7 +148,7 @@
     panel.querySelector('#btn-etest').onclick = () => this.etest();
     this.renderOrder();
 
-    this.side.innerHTML = `<div class="side-box"><h4>Tu tarea</h4><div class="muted">Decide qué hace la láser con cada objeto: <b style="color:#ff7b84">rojo corta el contorno</b>, <b style="color:#e77ae7">magenta corta por dentro</b> (agujeros, letras caladas), <b style="color:#6aa8ff">azul marca una línea</b> y <b>negro rellena</b>. Revisa el archivo: la máquina no adivina lo que quería el cliente.</div></div>`;
+    this.side.innerHTML = `<div class="side-box"><h4>Tu tarea</h4><div class="muted">Decide qué hace la láser con cada objeto: <span class="sw cutOut"></span> rojo corta el contorno, <span class="sw cutIn"></span> magenta corta por dentro (agujeros, letras caladas), <span class="sw line"></span> azul marca una línea y <span class="sw fill"></span> negro rellena. Revisa el archivo: la máquina no adivina lo que quería el cliente.</div></div>`;
 
     this.svg.addEventListener('pointerdown', (e) => this.pick(e));
   };
@@ -166,7 +177,13 @@
     if (f === 'close') { if (e.closed || !e.lines) return this.hint('Este trayecto ya está cerrado.'); e.closed = true; e.closedByTool = true; }
     if (f === 'convert') { if (e.kind !== 'text') return this.hint('Solo los objetos de texto se pueden convertir a trayecto.'); e.kind = 'path'; e.converted = true; e.closed = true; const ls = makeLetters(e.text, e.box.x, e.box.y, e.box.cell); e.mp = ls.flatMap((l) => l.mp); e.nodes = e.mp.reduce((s, p) => s + p.reduce((t, r) => t + r.length - 1, 0), 0); e.name = 'Trayecto (antes texto)'; }
     if (f === 'bridges') { if (!e.islands) return this.hint('Este objeto no tiene islas (partes sueltas dentro de otras).'); e.bridges = true; }
-    if (f === 'delete') { e.deleted = true; this.selId = null; }
+    if (f === 'delete') {
+      // Las dos copias de un contorno duplicado son idénticas: da igual cuál borre el alumno.
+      const twin = this.state.elements.find((o) => !o.deleted && o !== e && (o.dupOf === e.id || e.dupOf === o.id));
+      if (twin && !e.dupOf) { e.name = twin.name; e.layer = twin.layer; twin.deleted = true; }
+      else e.deleted = true;
+      this.selId = null;
+    }
     Sound.snap(); this.render();
   };
 
@@ -196,8 +213,9 @@
     else if (r.faint) { msg = 'Grabado casi invisible: le falta energía.'; Sound.drop(); }
     else if (r.dark) { msg = 'Grabado muy hondo y quemado, con humo marrón alrededor.'; Sound.drop(); }
     else { msg = '✔ Grabado nítido y de buen tono.'; Sound.good(); }
-    this.state.okEng = msg.startsWith('✔') ? JSON.stringify(this.state.settings.eng) : null;
+    if (msg.startsWith('✔')) remember(this.state, 'okEngs', this.state.settings.eng);
     this.panel.querySelector('#testres').textContent = `Prueba ${this.state.tests} (grabado): ${msg}`;
+    this.renderCheck();
   };
 
   Prep.prototype.test = function () {
@@ -209,9 +227,10 @@
     else if (!r.through) { msg = `El cuadradito no se suelta: el láser no ha atravesado (≈${Math.round(Math.min(r.total, 1) * 100)} % del grosor).`; Sound.bad(); }
     else if (r.char) { msg = 'Se suelta, pero con los bordes negros y carbonizados.'; Sound.drop(); }
     else { msg = '✔ El cuadradito cae limpio, con el borde dorado.'; Sound.good(); }
-    this.state.okCut = msg.startsWith('✔') ? JSON.stringify(this.state.settings.cut) : null;
+    if (msg.startsWith('✔')) remember(this.state, 'okCuts', this.state.settings.cut);
     box.textContent = `Prueba ${this.state.tests} (corte): ${msg}`;
     this.state.lastTest = msg;
+    this.renderCheck();
   };
 
   Prep.prototype.hint = function (m) { const h = this.host.querySelector('#prep-hint'); h.textContent = m; clearTimeout(this.ht); this.ht = setTimeout(() => { h.textContent = ''; }, 3500); };
@@ -233,9 +252,9 @@
       if (e.lines) d = e.lines.map((l) => G.pathFromLine(e.closed ? l.concat([l[0]]) : l)).join(' ');
       else d = G.pathFromMP(e.mp);
       const fill = e.layer === 'fill' && (e.closed || !e.lines) ? '#111' : 'transparent';
-      const attrs = Object.assign({ d, fill, 'fill-rule': 'evenodd', stroke: e.layer === 'fill' ? '#111' : stroke, 'stroke-width': e.layer ? 0.45 : 0.35, 'stroke-dasharray': e.layer ? (e.bridges ? '4 0.8' : 'none') : '1.2 0.8' }, common);
+      const attrs = Object.assign({ d, fill, 'fill-rule': 'evenodd', stroke: e.layer === 'fill' ? '#111' : stroke, 'stroke-width': e.layer ? 0.45 : 0.35, 'stroke-dasharray': !e.layer ? '1.2 0.8' : e.bridges ? '5 1.2' : e.layer === 'cutIn' ? '2.4 0.7' : 'none' }, common);
       el('path', attrs, g);
-      if (sel) el('path', { d, fill: 'none', stroke: '#f4a259', 'stroke-width': 1.4, opacity: 0.45, 'pointer-events': 'none' }, g);
+      if (sel) el('path', { d, fill: 'none', stroke: '#ff6a2b', 'stroke-width': 1.4, opacity: 0.45, 'pointer-events': 'none' }, g);
       // zona de clic más gruesa para trayectos finos
       el('path', Object.assign({ d, fill: 'none', stroke: 'transparent', 'stroke-width': 2.5 }, common), g);
     }
@@ -253,6 +272,18 @@
     this.panel.querySelectorAll('[data-l]').forEach((bt) => { bt.disabled = !e; bt.classList.toggle('on', !!e && (e.layer || 'none') === bt.dataset.l); });
     const fb = this.panel.querySelectorAll('[data-f]');
     fb.forEach((bt) => { bt.disabled = !e; });
+    this.renderCheck();
+  };
+
+  // Lista en vivo de lo que la máquina comprueba con las pruebas (no desvela los errores del archivo)
+  Prep.prototype.renderCheck = function () {
+    const box = this.panel && this.panel.querySelector('#prepcheck'); if (!box) return;
+    const t = testsOk(this.state);
+    const li = (ok, txt) => `<li class="${ok ? 'ok' : 'no'}">${ok ? '✔' : '○'} ${txt}</li>`;
+    box.innerHTML = li(t.cut, t.cut ? 'Ajustes de corte probados (✔ en la prueba)' : 'Ajustes de corte sin probar: haz una «Prueba de corte» que salga ✔')
+      + (t.usesEng ? li(t.eng, t.eng ? 'Ajustes de grabado probados (✔ en la prueba)' : 'Ajustes de grabado sin probar: haz una «Prueba de grabado» que salga ✔')
+        : '<li class="na">– No hay capas de grabado: no hace falta probar el grabado</li>')
+      + '<li class="na">Las capas, el orden y los arreglos del archivo los revisa la máquina al cortar.</li>';
   };
 
   Prep.prototype.meta = function (e) {
@@ -318,10 +349,13 @@
     const outers = els.filter((e) => e.role === 'outer' && !e.dupOf);
     if (!els.some((e) => e.role === 'outer')) add('fatal', 'Has eliminado el contorno de la pieza: no hay nada que la separe de la plancha.', 'cerrado');
     for (const o of outers) {
+      const tw = els.find((d) => d.dupOf === o.id);
+      if (!isCut(o.layer) && tw && isCut(tw.layer)) continue; // corta la otra copia, que es idéntica
       if (!isCut(o.layer)) add('fatal', o.layer ? `El contorno está en «${LAYER[o.layer]}»: la pieza no se separa de la plancha.` : 'El contorno no está asignado a ninguna capa: la máquina se lo salta y la pieza no sale.', 'capas');
     }
     const dup = els.find((e) => e.dupOf);
-    if (dup && isCut(dup.layer)) add('meh', 'El contorno estaba duplicado: el láser pasó dos veces y quemó el borde.', 'duplicado');
+    const dupTwin = dup && els.find((o) => o.id === dup.dupOf);
+    if (dup && isCut(dup.layer) && dupTwin && isCut(dupTwin.layer)) add('meh', 'El contorno estaba duplicado: el láser pasó dos veces y quemó el borde.', 'duplicado');
     else if (level.duplicateContour && !dup) rules.add('duplicado');
 
     const holes = els.filter((e) => e.role === 'hole');
@@ -329,7 +363,8 @@
     if (state.elements.some((e) => e.role === 'hole' && e.deleted)) add('fatal', 'Has eliminado un agujero que el cliente necesitaba.', null);
 
     let hasInner = holes.some((h) => isCut(h.layer));
-    const outerInInner = outers.some((o) => o.layer === 'cutIn');
+    const effLayer = (o) => { const tw = els.find((d) => d.dupOf === o.id); return !isCut(o.layer) && tw && isCut(tw.layer) ? tw.layer : o.layer; };
+    const outerInInner = outers.some((o) => effLayer(o) === 'cutIn');
     let innerInOuter = holes.some((h) => h.layer === 'cutOut');
     for (const x of els.filter((e) => e.role === 'extra')) {
       const L = x.layer;
@@ -405,6 +440,7 @@
   window.Prep = Prep;
   window.evaluatePrep = evaluatePrep;
   window.prepEnergy = energy;
+  window.prepTestsOk = testsOk;
   window.engraveEnergy = engraveEnergy;
   window.DEFAULT_SETTINGS = DEFAULT_SETTINGS;
   window.isCutLayer = isCut;

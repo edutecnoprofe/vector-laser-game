@@ -1,0 +1,25 @@
+{
+  "palette": {
+    "grafito": "#13161d",
+    "panel": "#1d222c",
+    "panel2": "#262c38",
+    "linea": "#38404f",
+    "texto": "#eef1f6",
+    "texto2": "#a6afc0",
+    "laser": "#ff6a2b",
+    "madera": "#d8b27a",
+    "papel": "#f6efe1",
+    "estrella": "#ffcc4d",
+    "bien": "#4cc38a",
+    "aviso": "#ffc24d",
+    "error": "#ff6b6b",
+    "corteExterior": "#e63946",
+    "corteInterior": "#c43be0",
+    "grabadoLinea": "#2f80ed",
+    "grabadoRelleno": "#111111"
+  },
+  "properties": {
+    "--font-ui": "\"Segoe UI\", system-ui, -apple-system, Roboto, sans-serif",
+    "--font-tech": "Bahnschrift, \"DIN Alternate\", \"Segoe UI\", system-ui, sans-serif"
+  }
+}
