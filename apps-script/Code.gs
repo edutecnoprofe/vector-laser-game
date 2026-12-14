@@ -34,6 +34,7 @@ const RETOS = {
   design: ['d-marco', 'd-casa', 'd-luna', 'd-hoja', 'd-corazon', 'd-cartel', 'd-flor', 'd-pez'],
   prep: ['p-llavero', 'p-medalla', 'p-posavasos', 'p-cartel', 'p-peces'],
   nest: ['n-rect', 'n-tiras', 'n-discos', 'n-banderines', 'n-casas', 'n-mezcla', 'n-gran'],
+  // Modo taller: los ids son los de los huecos; ahora son etiquetas, abetos, marcapáginas y cohetes.
   full: ['llavero', 'posavasos', 'cartel', 'peces'],
 };
 const TODOS_LOS_RETOS = [].concat(RETOS.design, RETOS.prep, RETOS.nest, RETOS.full);

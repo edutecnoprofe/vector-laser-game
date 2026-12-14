@@ -28,6 +28,14 @@
   const medal = () => G.difference(E(60, 52, 28), E(60, 31, 3));
   const disc = () => E(20, 20, 20);
   const starShape = () => mp(G.star(20, 20, 20, 5, 0.45));
+  const tri = (ax, ay, bx, by, cx, cy) => mp([[[G.node(ax, ay), G.node(bx, by), G.node(cx, cy)]]]);
+  // formas de los encargos del modo taller
+  const luggageTag = () => G.difference(G.union(R(35, 35, 60, 30), tri(35, 35, 35, 65, 20, 50)), E(31, 50, 3));
+  const firTree = () => G.difference(G.union(tri(60, 14, 80, 44, 40, 44), tri(60, 28, 85, 62, 35, 62), R(55, 62, 10, 10)), E(60, 31, 2.5));
+  const bookmark = () => G.difference(G.union(R(45, 20, 30, 72), E(60, 20, 15)), E(60, 16, 3), tri(60, 82, 75, 93, 45, 93));
+  const rocket = () => G.difference(G.union(R(50, 32, 20, 42),
+    mp([[[G.node(50, 32, { x: 51, y: 20 }), G.node(60, 10, { x: 69, y: 20 }), G.node(70, 32)]]]),
+    tri(60, 54, 80, 80, 40, 80)), E(60, 44, 5));
 
   // ---------- Minijuego 1: diseño vectorial ----------
   const DESIGN = [
@@ -86,6 +94,61 @@
       sheet: { w: 300, h: 180, used: [[[120, 0], [210, 0], [190, 40], [140, 45], [120, 0]]] },
       goodUse: 0.44,
     },
+    // Encargos del modo taller (distintos de los del minijuego 2). El id es el del hueco que ocupan
+    // (antes había llavero/posavasos/cartel/peces): así se conservan las estrellas y la nota de Classroom.
+    etiqueta: {
+      id: 'llavero', title: 'Etiquetas de mochila', client: 'Hugo', clientRole: 'delegado de 2º ESO', avatar: '#f4a259',
+      material: 'carton', copies: 8,
+      request: 'Para la excursión queremos 8 etiquetas de cartón para las mochilas, con forma de etiqueta de maleta y el agujero para el cordón. El nombre del grupo, LOBOS, grabado y relleno, y dos renglones marcados para escribir el nombre.',
+      tools: ['rect', 'polygon', 'ellipse', 'union', 'difference'], target: luggageTag, par: 2,
+      hint: 'Un rectángulo y un triángulo girado 90° (o −90°) para la punta. Luego, el círculo del agujero.',
+      extras: () => [
+        { id: 'grupo', name: 'Texto «LOBOS»', kind: 'text', text: 'LOBOS', box: { x: 45, y: 38, cell: 1.4 }, want: ['fill'] },
+        { id: 'renglones', name: 'Trayecto', kind: 'path', closed: false, lines: [[[42, 54], [90, 54]], [[42, 60], [90, 60]]], want: ['line'], badCut: 'slit' },
+      ],
+      sheet: { w: 300, h: 180, used: [[[0, 180], [0, 110], [60, 130], [80, 180], [0, 180]]] },
+      goodUse: 0.57,
+    },
+    abeto: {
+      id: 'posavasos', title: 'Adornos de abeto', client: 'Rosa', clientRole: 'AMPA del instituto', avatar: '#2a9d8f',
+      material: 'contrachapado', copies: 6,
+      request: 'Para el mercadillo: 6 abetos para colgar. El agujerito de arriba, para la cuerda. Las bolas, rellenas; la guirnalda, solo marcada. El archivo es el de la otra vez… revísalo.',
+      tools: ['rect', 'polygon', 'ellipse', 'union', 'difference'], target: firTree, par: 2,
+      hint: 'Dos triángulos de distinto tamaño, uno encima del otro, y un rectángulo para el tronco. Une los tres a la vez y quita el agujero.',
+      extras: () => [
+        { id: 'bolas', name: 'Trayecto', kind: 'path', closed: true, mp: G.union(E(52, 50, 2.2), E(68, 54, 2.2), E(60, 40, 2)), want: ['fill'], badCut: 'island', label: 'las bolas', islandMsg: 'Las bolas se han cortado y se han caído: ahora el abeto tiene agujeros.' },
+        { id: 'guirnalda', name: 'Trayecto', kind: 'path', closed: false, lines: [[[49, 47], [56, 44], [64, 49], [71, 46]], [[42, 58], [52, 57], [62, 60], [76, 57]]], want: ['line'], badCut: 'slit' },
+      ],
+      duplicateContour: true,
+      sheet: { w: 300, h: 180, used: [[[300, 0], [300, 80], [240, 60], [220, 0], [300, 0]]] },
+      goodUse: 0.38,
+    },
+    marcapaginas: {
+      id: 'cartel', title: 'Marcapáginas calados', client: 'Paula', clientRole: 'biblioteca del instituto', avatar: '#b5838d',
+      material: 'cartulina', copies: 10,
+      request: 'Para el día del libro: 10 marcapáginas de cartulina con la palabra LEER calada (que se vea a contraluz), el agujero de arriba para la cinta y el corte en V de abajo. La rayita de debajo de la palabra, solo marcada.',
+      tools: ['rect', 'polygon', 'ellipse', 'union', 'difference'], target: bookmark, par: 2,
+      hint: 'Rectángulo con un círculo arriba (únelos). Luego quita a la vez el agujero y un triángulo abajo para la V.',
+      extras: () => [
+        { id: 'palabra', name: 'Trayecto «LEER»', kind: 'letters', text: 'LEER', box: { x: 47.4, y: 40, cell: 1.1 }, want: ['cut'] },
+        { id: 'raya', name: 'Trayecto', kind: 'path', closed: true, mp: R(50, 51.5, 20, 0.3), want: ['line'], badCut: 'thin' },
+      ],
+      sheet: { w: 300, h: 180, used: [[[110, 180], [130, 130], [190, 140], [200, 180], [110, 180]]] },
+      goodUse: 0.64,
+    },
+    cohete: {
+      id: 'peces', title: 'Cohetes de la feria', client: 'Nora', clientRole: 'club de ciencia', avatar: '#577590',
+      material: 'contrachapado', copies: 4,
+      request: 'Para la feria de ciencias: 4 cohetes de madera. La punta tiene los lados curvos. La ventanilla redonda, hueca. La franja de en medio, rellena, y los dos remaches solo marcados.',
+      tools: ['rect', 'polygon', 'ellipse', 'union', 'difference', 'nodes'], target: rocket, par: 2,
+      hint: 'Rectángulo para el cuerpo, un triángulo arriba (curva sus lados con la herramienta de nodos, N) y otro triángulo más ancho abajo para las aletas. Une todo y quita la ventanilla.',
+      extras: () => [
+        { id: 'franja', name: 'Trayecto', kind: 'path', closed: true, mp: R(52, 58, 16, 4), want: ['fill'], badCut: 'island', label: 'la franja', islandMsg: 'La franja se ha cortado y se ha caído: el cohete se ha partido.' },
+        { id: 'remaches', name: 'Trayecto', kind: 'path', closed: true, mp: G.union(E(54, 67, 1.2), E(66, 67, 1.2)), want: ['line'], badCut: 'island', label: 'los remaches', islandMsg: 'Los remaches se han cortado y se han caído: dos agujeros que nadie pidió.' },
+      ],
+      sheet: { w: 300, h: 180, used: [[[140, 0], [220, 0], [200, 45], [150, 40], [140, 0]]] },
+      goodUse: 0.32,
+    },
     medalla: {
       id: 'medalla', title: 'Medallas del torneo', client: 'Iván', clientRole: 'entrenador de baloncesto', avatar: '#e9c46a',
       material: 'contrachapado', copies: 4,
@@ -122,7 +185,7 @@
     { id: 'n-gran', title: 'El gran pedido', intro: 'Prueba final: cuatro tipos de pieza.', material: 'contrachapado', sheet: { w: 300, h: 180, used: [[[100, 0], [170, 0], [150, 50], [110, 40], [100, 0]]] }, pieces: [{ shape: house, count: 3 }, { shape: heart, count: 3 }, { shape: leaf, count: 3 }, { shape: disc, count: 3 }], use: [0.48, 0.54] },
   ];
 
-  const FULL = ['llavero', 'posavasos', 'cartel', 'peces'].map((k) => ORDERS[k]);
+  const FULL = ['etiqueta', 'abeto', 'marcapaginas', 'cohete'].map((k) => ORDERS[k]);
 
   window.MATERIALS = MATERIALS;
   window.DESIGN_CHALLENGES = DESIGN;
